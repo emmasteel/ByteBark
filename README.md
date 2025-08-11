@@ -89,5 +89,3 @@ Learn more about the inspiration behind Byte Bark and our project philosophy in 
 - 💬 [Discussions](https://github.com/emmasteel/ByteBark/discussions)
 
 ---
-
-Learn more about the inspiration behind Byte Bark and our project philosophy in [About Byte Bark](docs/ABOUT.md).
