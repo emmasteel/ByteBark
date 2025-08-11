@@ -4,12 +4,17 @@
     "outDir": "./dist",
     "rootDir": "./src/server",
     "module": "commonjs",
-    "target": "es2020"
+    "target": "es2020",
+    "esModuleInterop": true,
+    "allowSyntheticDefaultImports": true
   },
   "include": [
     "src/server/**/*"
   ],
   "exclude": [
     "src/client"
-  ]
+  ],
+  "ts-node": {
+    "esm": false
+  }
 }

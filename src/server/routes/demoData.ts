@@ -53,28 +53,24 @@ demoDataRouter.post('/generate', async (req: Request, res: Response) => {
 // GET /api/demo-data/health
 demoDataRouter.get('/health', (req: Request, res: Response) => {
   try {
-    // Basic health check - verify environment variables are set
-    const requiredEnvVars = [
-      'AZURE_OPENAI_ENDPOINT',
-      'AZURE_OPENAI_API_KEY',
-      'AZURE_OPENAI_DEPLOYMENT_NAME'
-    ];
-
-    const missingVars = requiredEnvVars.filter(varName => !process.env[varName]);
+    const isConfigured = openAIService.isConfiguredProperly();
     
-    if (missingVars.length > 0) {
-      return res.status(503).json({
-        status: 'unhealthy',
-        message: 'Missing required configuration',
-        missingVariables: missingVars
+    if (isConfigured) {
+      res.json({
+        status: 'healthy',
+        service: 'demo-data',
+        mode: 'Azure OpenAI',
+        timestamp: new Date().toISOString()
+      });
+    } else {
+      res.json({
+        status: 'demo-mode',
+        service: 'demo-data',
+        mode: 'Mock data generation (Azure OpenAI not configured)',
+        message: 'Configure Azure OpenAI environment variables for AI-powered generation',
+        timestamp: new Date().toISOString()
       });
     }
-
-    res.json({
-      status: 'healthy',
-      service: 'demo-data',
-      timestamp: new Date().toISOString()
-    });
   } catch (error) {
     res.status(503).json({
       status: 'unhealthy',
