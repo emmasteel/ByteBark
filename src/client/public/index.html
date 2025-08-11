@@ -189,6 +189,83 @@
             margin-bottom: 20px;
         }
 
+        .export-options {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            border-left: 4px solid #48bb78;
+        }
+
+        .export-options h4 {
+            color: #22543d;
+            font-size: 1.1rem;
+            margin-bottom: 15px;
+        }
+
+        .format-selection {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .format-option {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .format-option input[type="radio"] {
+            margin-right: 5px;
+        }
+
+        .format-option label {
+            font-size: 0.9rem;
+            color: #2d3748;
+            cursor: pointer;
+            font-weight: 500;
+        }
+
+        .export-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .export-button {
+            padding: 10px 16px;
+            background: linear-gradient(135deg, #48bb78 0%, #38a169 100%);
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .export-button:hover:not(:disabled) {
+            background: linear-gradient(135deg, #38a169 0%, #2f855a 100%);
+            transform: translateY(-1px);
+            box-shadow: 0 2px 8px rgba(72, 187, 120, 0.3);
+        }
+
+        .export-button:disabled {
+            background: #cbd5e0;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .export-button.active {
+            background: linear-gradient(135deg, #3182ce 0%, #2c5282 100%);
+        }
+
         .metadata {
             background: white;
             padding: 15px;
@@ -264,6 +341,20 @@
                 font-size: 1rem;
                 padding: 12px 16px;
             }
+
+            .format-selection {
+                flex-direction: column;
+                gap: 10px;
+            }
+
+            .export-buttons {
+                flex-direction: column;
+            }
+
+            .export-button {
+                width: 100%;
+                justify-content: center;
+            }
         }
     </style>
 </head>
@@ -327,8 +418,38 @@
             <div class="metadata" id="metadata">
             </div>
             
+            <div class="export-options">
+                <h4>🐾 Export Options</h4>
+                <div class="format-selection">
+                    <div class="format-option">
+                        <input type="radio" id="formatJson" name="exportFormat" value="json" checked>
+                        <label for="formatJson">JSON</label>
+                    </div>
+                    <div class="format-option">
+                        <input type="radio" id="formatCsv" name="exportFormat" value="csv">
+                        <label for="formatCsv">CSV</label>
+                    </div>
+                    <div class="format-option">
+                        <input type="radio" id="formatXml" name="exportFormat" value="xml">
+                        <label for="formatXml">XML</label>
+                    </div>
+                    <div class="format-option">
+                        <input type="radio" id="formatFixed" name="exportFormat" value="fixed-width">
+                        <label for="formatFixed">Fixed-Width</label>
+                    </div>
+                </div>
+                <div class="export-buttons">
+                    <button class="export-button" id="downloadBtn">
+                        📥 Download Selected Format
+                    </button>
+                    <button class="export-button" id="previewBtn">
+                        👀 Preview Format
+                    </button>
+                </div>
+            </div>
+            
             <div class="data-output">
-                <h4>Data Output:</h4>
+                <h4>Data Preview:</h4>
                 <div class="json-output" id="jsonOutput"></div>
             </div>
         </div>
@@ -349,6 +470,12 @@
         const resultSection = document.getElementById('resultSection');
         const metadata = document.getElementById('metadata');
         const jsonOutput = document.getElementById('jsonOutput');
+        const downloadBtn = document.getElementById('downloadBtn');
+        const previewBtn = document.getElementById('previewBtn');
+        const formatRadios = document.querySelectorAll('input[name="exportFormat"]');
+
+        // Store current data for export
+        let currentData = null;
 
         function showLoading() {
             loading.classList.add('show');
@@ -375,6 +502,9 @@
         }
 
         function showResult(data) {
+            // Store data for export functionality
+            currentData = data;
+            
             // Display metadata
             metadata.innerHTML = `
                 <p><strong>Prompt:</strong> ${data.metadata.prompt}</p>
@@ -383,10 +513,100 @@
                 <p><strong>Model:</strong> ${data.metadata.model}</p>
             `;
 
-            // Display JSON data
-            jsonOutput.textContent = JSON.stringify(data.data, null, 2);
+            // Display JSON data by default
+            updatePreview('json');
             
             resultSection.classList.add('show');
+        }
+
+        function updatePreview(format) {
+            if (!currentData) return;
+            
+            if (format === 'json') {
+                jsonOutput.textContent = JSON.stringify(currentData.data, null, 2);
+            } else {
+                // For other formats, show a preview message
+                jsonOutput.textContent = `Preview for ${format.toUpperCase()} format will be shown here when you click "Preview Format" or the data will be downloaded when you click "Download Selected Format".`;
+            }
+        }
+
+        async function previewFormat() {
+            if (!currentData) return;
+            
+            const selectedFormat = document.querySelector('input[name="exportFormat"]:checked').value;
+            
+            try {
+                const response = await fetch('/api/demo-data/export', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        data: currentData.data,
+                        metadata: currentData.metadata,
+                        format: selectedFormat
+                    })
+                });
+
+                if (!response.ok) {
+                    throw new Error(`Export failed: ${response.status}`);
+                }
+
+                const previewText = await response.text();
+                jsonOutput.textContent = previewText;
+            } catch (error) {
+                console.error('Preview error:', error);
+                showError('Failed to preview format. Please try again.');
+            }
+        }
+
+        async function downloadFormat() {
+            if (!currentData) return;
+            
+            const selectedFormat = document.querySelector('input[name="exportFormat"]:checked').value;
+            
+            try {
+                const response = await fetch('/api/demo-data/export', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        data: currentData.data,
+                        metadata: currentData.metadata,
+                        format: selectedFormat
+                    })
+                });
+
+                if (!response.ok) {
+                    throw new Error(`Export failed: ${response.status}`);
+                }
+
+                // Get the filename from the Content-Disposition header
+                const contentDisposition = response.headers.get('Content-Disposition');
+                let filename = `bytebark-demo-data.${selectedFormat === 'fixed-width' ? 'txt' : selectedFormat}`;
+                
+                if (contentDisposition) {
+                    const filenameMatch = contentDisposition.match(/filename="([^"]+)"/);
+                    if (filenameMatch) {
+                        filename = filenameMatch[1];
+                    }
+                }
+
+                // Create blob and download
+                const blob = await response.blob();
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = filename;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                window.URL.revokeObjectURL(url);
+            } catch (error) {
+                console.error('Download error:', error);
+                showError('Failed to download file. Please try again.');
+            }
         }
 
         function hideResult() {
@@ -454,6 +674,17 @@
 
         // Check health when page loads
         document.addEventListener('DOMContentLoaded', checkHealth);
+
+        // Export functionality event listeners
+        downloadBtn.addEventListener('click', downloadFormat);
+        previewBtn.addEventListener('click', previewFormat);
+        
+        // Update preview when format changes
+        formatRadios.forEach(radio => {
+            radio.addEventListener('change', (e) => {
+                updatePreview(e.target.value);
+            });
+        });
     </script>
 </body>
 </html>
