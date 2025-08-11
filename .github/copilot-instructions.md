@@ -1,0 +1,173 @@
+# GitHub Copilot Instructions for ByteBark 🐺
+
+## Project Overview
+ByteBark is a UX-driven Node.js web application that demonstrates Azure OpenAI integration for creating and managing demo data. The application emphasizes user experience design principles and showcases GitHub Copilot-powered development workflows.
+
+### Core Technologies
+- **Frontend**: Modern web frameworks (React/Vue.js preferred) with responsive design
+- **Backend**: Node.js with Express.js or similar framework
+- **Database**: Azure Cosmos DB for demo data storage
+- **Cloud**: Azure App Services, Azure Application Configuration
+- **IaaS**: Azure Bicep templates for infrastructure as code
+- **AI**: Azure OpenAI Service integration
+
+## Development Principles
+
+### UX-First Approach 🎨
+- **User-Centric Design**: Always prioritize user experience in code suggestions
+- **Accessibility**: Ensure WCAG 2.1 AA compliance in all UI components
+- **Responsive Design**: Mobile-first approach with progressive enhancement
+- **Performance**: Optimize for Core Web Vitals and fast loading times
+- **Intuitive Interfaces**: Favor clear, self-explanatory UI patterns over complex implementations
+
+### Code Quality Standards
+- **TypeScript**: Use TypeScript for type safety and better developer experience
+- **ESLint + Prettier**: Maintain consistent code formatting and quality
+- **Modular Architecture**: Favor composition over inheritance, use dependency injection
+- **Error Handling**: Implement comprehensive error boundaries and user-friendly error messages
+- **Security**: Follow OWASP guidelines, validate all inputs, use secure authentication
+
+## Architecture Guidelines
+
+### Frontend Structure
+```
+src/
+├── components/          # Reusable UI components
+│   ├── common/         # Shared components (Button, Modal, etc.)
+│   └── features/       # Feature-specific components
+├── pages/              # Route components
+├── hooks/              # Custom React hooks
+├── services/           # API clients and business logic
+├── utils/              # Helper functions
+├── styles/             # Global styles and themes
+└── types/              # TypeScript type definitions
+```
+
+### Backend Structure
+```
+src/
+├── controllers/        # Request handlers
+├── middleware/         # Custom middleware functions
+├── models/            # Data models and schemas
+├── routes/            # API route definitions
+├── services/          # Business logic layer
+├── utils/             # Helper functions
+├── config/            # Configuration files
+└── types/             # TypeScript type definitions
+```
+
+### Infrastructure Structure
+```
+infrastructure/
+├── main.bicep         # Main deployment template
+├── modules/           # Reusable Bicep modules
+│   ├── appservice.bicep
+│   ├── cosmosdb.bicep
+│   └── openai.bicep
+├── parameters/        # Environment-specific parameters
+└── scripts/           # Deployment scripts
+```
+
+## Development Patterns
+
+### UI Components
+- Use compound component patterns for complex UI elements
+- Implement proper loading states and skeleton screens
+- Include comprehensive prop validation and documentation
+- Follow atomic design principles (atoms, molecules, organisms)
+
+### API Design
+- RESTful endpoints with clear resource naming
+- Implement proper HTTP status codes and error responses
+- Use OpenAPI/Swagger documentation
+- Include rate limiting and caching strategies
+
+### State Management
+- Use context API or Redux Toolkit for global state
+- Implement optimistic updates for better UX
+- Handle offline scenarios gracefully
+- Maintain clear separation between UI and business logic
+
+### Data Handling
+- Implement proper data validation on both client and server
+- Use schema-based validation (Joi, Zod, or similar)
+- Handle large datasets with pagination and virtualization
+- Implement efficient caching strategies
+
+## Azure Integration Best Practices
+
+### OpenAI Service
+- Implement proper retry logic and rate limiting
+- Use streaming responses for better user experience
+- Handle token limits and cost optimization
+- Implement fallback mechanisms for service failures
+
+### Cosmos DB
+- Use partitioning strategies appropriate for data access patterns
+- Implement proper indexing for query performance
+- Handle eventual consistency in distributed scenarios
+- Use change feed for real-time updates
+
+### App Services
+- Configure proper health checks and monitoring
+- Implement blue-green deployment strategies
+- Use Application Insights for telemetry
+- Configure auto-scaling based on demand
+
+### Bicep Templates
+- Use modules for reusable infrastructure components
+- Implement proper parameter validation
+- Use naming conventions consistent with Azure standards
+- Include comprehensive resource tagging
+
+## Testing Strategy
+
+### Frontend Testing
+- Unit tests for utilities and business logic
+- Component testing with React Testing Library
+- Integration tests for user workflows
+- Visual regression testing for UI consistency
+
+### Backend Testing
+- Unit tests for all business logic
+- Integration tests for API endpoints
+- Database integration tests with test containers
+- Performance tests for critical paths
+
+### E2E Testing
+- User journey tests covering critical paths
+- Cross-browser compatibility testing
+- Accessibility testing automation
+- Performance monitoring in test environments
+
+## Security Considerations
+- Implement proper authentication and authorization
+- Use HTTPS everywhere and secure headers
+- Validate and sanitize all user inputs
+- Implement proper CORS policies
+- Use environment variables for sensitive configuration
+- Regular dependency updates and vulnerability scanning
+
+## Performance Guidelines
+- Implement code splitting and lazy loading
+- Use CDN for static assets
+- Implement proper caching strategies
+- Monitor and optimize bundle sizes
+- Use performance monitoring tools
+- Implement proper database query optimization
+
+## Documentation Standards
+- Include comprehensive README files for all components
+- Document API endpoints with clear examples
+- Maintain up-to-date deployment guides
+- Include troubleshooting guides for common issues
+- Use clear commit messages following conventional commits
+
+## Environment Setup
+- Use Docker for consistent development environments
+- Implement proper CI/CD pipelines
+- Use feature flags for controlled rollouts
+- Maintain separate environments for dev/staging/prod
+- Implement proper secrets management
+
+When generating code suggestions, always consider the user experience impact and favor solutions that create intuitive, accessible, and performant applications. Prioritize code that is maintainable, testable, and follows the established architectural patterns outlined above.
