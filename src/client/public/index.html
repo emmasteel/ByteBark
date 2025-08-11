@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🐺 Byte Bark - Demo Data Generator</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
+                'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .header {
+            text-align: center;
+            padding: 40px 20px 20px;
+            color: white;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+        }
+
+        .header h1 {
+            font-size: 3rem;
+            font-weight: 700;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            font-size: 1.3rem;
+            font-weight: 300;
+            opacity: 0.9;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            flex: 1;
+        }
+
+        .generator-form {
+            background: #f8f9fa;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            margin-bottom: 30px;
+        }
+
+        .generator-form h2 {
+            color: #2c3e50;
+            font-size: 2rem;
+            margin-bottom: 10px;
+            text-align: center;
+        }
+
+        .description {
+            color: #666;
+            margin-bottom: 30px;
+            text-align: center;
+            font-size: 1.1rem;
+        }
+
+        .form-group {
+            margin-bottom: 25px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #2c3e50;
+            font-size: 1rem;
+        }
+
+        .form-group textarea,
+        .form-group input {
+            width: 100%;
+            padding: 12px 16px;
+            border: 2px solid #e1e8ed;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-family: inherit;
+            transition: border-color 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .form-group textarea:focus,
+        .form-group input:focus {
+            outline: none;
+            border-color: #3498db;
+            box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.1);
+        }
+
+        .form-group textarea {
+            resize: vertical;
+            min-height: 80px;
+        }
+
+        .form-group input[type="number"] {
+            max-width: 200px;
+        }
+
+        .generate-button {
+            width: 100%;
+            padding: 15px 20px;
+            background: linear-gradient(135deg, #3498db 0%, #2980b9 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .generate-button:hover:not(:disabled) {
+            background: linear-gradient(135deg, #2980b9 0%, #21618c 100%);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(52, 152, 219, 0.3);
+        }
+
+        .generate-button:disabled {
+            background: #bdc3c7;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            color: #3498db;
+            font-size: 1.1rem;
+            margin: 20px 0;
+        }
+
+        .loading.show {
+            display: block;
+        }
+
+        .error-message {
+            background: #fff5f5;
+            border: 1px solid #fed7d7;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 30px;
+            display: none;
+        }
+
+        .error-message.show {
+            display: block;
+        }
+
+        .error-message h3 {
+            color: #e53e3e;
+            font-size: 1.2rem;
+            margin-bottom: 10px;
+        }
+
+        .error-message p {
+            color: #c53030;
+        }
+
+        .result-section {
+            background: #f0fff4;
+            border: 1px solid #c6f6d5;
+            border-radius: 8px;
+            padding: 25px;
+            margin-top: 30px;
+            display: none;
+        }
+
+        .result-section.show {
+            display: block;
+        }
+
+        .result-section h3 {
+            color: #22543d;
+            font-size: 1.3rem;
+            margin-bottom: 20px;
+        }
+
+        .metadata {
+            background: white;
+            padding: 15px;
+            border-radius: 6px;
+            margin-bottom: 20px;
+            border-left: 4px solid #48bb78;
+        }
+
+        .metadata p {
+            margin: 5px 0;
+            color: #2d3748;
+        }
+
+        .metadata strong {
+            color: #22543d;
+        }
+
+        .data-output h4 {
+            color: #22543d;
+            font-size: 1.1rem;
+            margin-bottom: 15px;
+        }
+
+        .json-output {
+            background: #1a202c;
+            color: #e2e8f0;
+            padding: 20px;
+            border-radius: 8px;
+            overflow-x: auto;
+            font-family: 'Monaco', 'Consolas', monospace;
+            font-size: 0.9rem;
+            line-height: 1.5;
+            max-height: 500px;
+            overflow-y: auto;
+            border: 1px solid #4a5568;
+            white-space: pre-wrap;
+        }
+
+        .footer {
+            text-align: center;
+            padding: 30px 20px;
+            color: rgba(255, 255, 255, 0.8);
+            font-size: 0.9rem;
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+        }
+
+        @media (max-width: 768px) {
+            .header {
+                padding: 30px 15px 15px;
+            }
+
+            .header h1 {
+                font-size: 2.5rem;
+            }
+
+            .header p {
+                font-size: 1.1rem;
+            }
+
+            .container {
+                padding: 15px;
+            }
+
+            .generator-form {
+                padding: 20px;
+            }
+
+            .generator-form h2 {
+                font-size: 1.7rem;
+            }
+
+            .generate-button {
+                font-size: 1rem;
+                padding: 12px 16px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🐺 Byte Bark</h1>
+        <p>AI-Powered Demo Data Generation</p>
+    </div>
+
+    <div class="container">
+        <div class="generator-form">
+            <h2>🐺 Demo Data Generator</h2>
+            <p class="description">
+                Generate realistic demo data using AI. Describe what kind of data you need and how many items you'd like.
+            </p>
+            
+            <form id="demoDataForm">
+                <div class="form-group">
+                    <label for="prompt">
+                        What kind of demo data do you need?
+                    </label>
+                    <textarea
+                        id="prompt"
+                        placeholder="e.g., Employee records with names, departments, and salaries"
+                        rows="3"
+                        required
+                    ></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label for="count">
+                        Number of items (1-100)
+                    </label>
+                    <input
+                        type="number"
+                        id="count"
+                        value="5"
+                        min="1"
+                        max="100"
+                        required
+                    />
+                </div>
+
+                <button type="submit" class="generate-button" id="generateBtn">
+                    Generate Demo Data
+                </button>
+            </form>
+        </div>
+
+        <div class="loading" id="loading">
+            🔄 Generating your demo data...
+        </div>
+
+        <div class="error-message" id="errorMessage">
+            <h3>❌ Error</h3>
+            <p id="errorText"></p>
+        </div>
+
+        <div class="result-section" id="resultSection">
+            <h3>✅ Generated Demo Data</h3>
+            <div class="metadata" id="metadata">
+            </div>
+            
+            <div class="data-output">
+                <h4>Data Output:</h4>
+                <div class="json-output" id="jsonOutput"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="footer">
+        <p>Built with Azure OpenAI • Local Development Mode</p>
+    </div>
+
+    <script>
+        const form = document.getElementById('demoDataForm');
+        const promptInput = document.getElementById('prompt');
+        const countInput = document.getElementById('count');
+        const generateBtn = document.getElementById('generateBtn');
+        const loading = document.getElementById('loading');
+        const errorMessage = document.getElementById('errorMessage');
+        const errorText = document.getElementById('errorText');
+        const resultSection = document.getElementById('resultSection');
+        const metadata = document.getElementById('metadata');
+        const jsonOutput = document.getElementById('jsonOutput');
+
+        function showLoading() {
+            loading.classList.add('show');
+            generateBtn.disabled = true;
+            generateBtn.textContent = 'Generating...';
+            hideError();
+            hideResult();
+        }
+
+        function hideLoading() {
+            loading.classList.remove('show');
+            generateBtn.disabled = false;
+            generateBtn.textContent = 'Generate Demo Data';
+        }
+
+        function showError(message) {
+            errorText.textContent = message;
+            errorMessage.classList.add('show');
+            hideResult();
+        }
+
+        function hideError() {
+            errorMessage.classList.remove('show');
+        }
+
+        function showResult(data) {
+            // Display metadata
+            metadata.innerHTML = `
+                <p><strong>Prompt:</strong> ${data.metadata.prompt}</p>
+                <p><strong>Count:</strong> ${data.metadata.count} items</p>
+                <p><strong>Generated:</strong> ${new Date(data.metadata.generatedAt).toLocaleString()}</p>
+                <p><strong>Model:</strong> ${data.metadata.model}</p>
+            `;
+
+            // Display JSON data
+            jsonOutput.textContent = JSON.stringify(data.data, null, 2);
+            
+            resultSection.classList.add('show');
+        }
+
+        function hideResult() {
+            resultSection.classList.remove('show');
+        }
+
+        async function generateDemoData(prompt, count) {
+            const response = await fetch('/api/demo-data/generate', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ prompt, count })
+            });
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(data.message || `HTTP error! status: ${response.status}`);
+            }
+
+            return data;
+        }
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const prompt = promptInput.value.trim();
+            const count = parseInt(countInput.value);
+
+            if (!prompt) {
+                showError('Please enter a prompt');
+                return;
+            }
+
+            if (count < 1 || count > 100) {
+                showError('Count must be between 1 and 100');
+                return;
+            }
+
+            showLoading();
+
+            try {
+                const result = await generateDemoData(prompt, count);
+                showResult(result);
+            } catch (error) {
+                console.error('Error generating demo data:', error);
+                showError(error.message || 'Failed to generate demo data. Please try again.');
+            } finally {
+                hideLoading();
+            }
+        });
+
+        // Check API health on page load
+        async function checkHealth() {
+            try {
+                const response = await fetch('/api/health');
+                const data = await response.json();
+                console.log('API Health:', data);
+            } catch (error) {
+                console.warn('API health check failed:', error);
+                showError('Unable to connect to the server. Please make sure the backend is running.');
+            }
+        }
+
+        // Check health when page loads
+        document.addEventListener('DOMContentLoaded', checkHealth);
+    </script>
+</body>
+</html>
