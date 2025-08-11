@@ -4,8 +4,8 @@
 ByteBark is a UX-driven Node.js web application that demonstrates Azure OpenAI integration for creating and managing demo data. The application emphasizes user experience design principles and showcases GitHub Copilot-powered development workflows.
 
 ### Core Technologies
-- **Frontend**: Modern web frameworks (React/Vue.js preferred) with responsive design
-- **Backend**: Node.js with Express.js or similar framework
+- **Frontend**: Modern web frameworks (React preferred) with responsive design
+- **Backend**: Node.js framework
 - **Database**: Azure Cosmos DB for demo data storage
 - **Cloud**: Azure App Services, Azure Application Configuration
 - **IaaS**: Azure Bicep templates for infrastructure as code
@@ -16,7 +16,7 @@ ByteBark is a UX-driven Node.js web application that demonstrates Azure OpenAI i
 ### UX-First Approach 🎨
 - **User-Centric Design**: Always prioritize user experience in code suggestions
 - **Accessibility**: Ensure WCAG 2.1 AA compliance in all UI components
-- **Responsive Design**: Mobile-first approach with progressive enhancement
+- **Responsive Design**: Mobile-first approach with progressive enhancement and minimalist design features for web
 - **Performance**: Optimize for Core Web Vitals and fast loading times
 - **Intuitive Interfaces**: Favor clear, self-explanatory UI patterns over complex implementations
 
@@ -75,6 +75,7 @@ infrastructure/
 - Implement proper loading states and skeleton screens
 - Include comprehensive prop validation and documentation
 - Follow atomic design principles (atoms, molecules, organisms)
+- Features can be "cute" and reference a play on the "bark" and wolf theme of the application, however maintain professionalism
 
 ### API Design
 - RESTful endpoints with clear resource naming
@@ -119,6 +120,7 @@ infrastructure/
 - Implement proper parameter validation
 - Use naming conventions consistent with Azure standards
 - Include comprehensive resource tagging
+- Ensure easily readble and not overly complex for ease of management
 
 ## Testing Strategy
 
@@ -158,10 +160,13 @@ infrastructure/
 
 ## Documentation Standards
 - Include comprehensive README files for all components
-- Document API endpoints with clear examples
+- Document API endpoints and requirements with clear examples
 - Maintain up-to-date deployment guides
 - Include troubleshooting guides for common issues
 - Use clear commit messages following conventional commits
+- Maintain Release Notes and version history
+- New releases should only be noted if they heavily impact user experience or security considerations
+- Use Australian English
 
 ## Environment Setup
 - Use Docker for consistent development environments
