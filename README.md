@@ -1,14 +1,14 @@
-# ByteBark 🐺
+# Byte Bark 🐺
 
 [![License: CC0-1.0](https://img.shields.io/badge/License-CC0_1.0-lightgrey.svg)](http://creativecommons.org/publicdomain/zero/1.0/)
 [![Azure](https://img.shields.io/badge/Azure-0078D4?style=flat&logo=microsoft-azure&logoColor=white)](https://azure.microsoft.com/)
 [![OpenAI](https://img.shields.io/badge/OpenAI-412991?style=flat&logo=openai&logoColor=white)](https://openai.com/)
 
-A UX-driven Node.js web application that demonstrates Azure OpenAI integration for creating and managing demo data. ByteBark showcases modern development workflows powered by GitHub Copilot and emphasises user experience design principles.
+A UX-driven Node.js web application that demonstrates Azure OpenAI integration for creating and managing demo data. Byte Bark showcases modern development workflows powered by GitHub Copilot and emphasises user experience design principles.
 
 ## 🎯 Project Overview
 
-ByteBark is designed to be an intuitive web application where users can:
+Byte Bark is designed to be an intuitive web application where users can:
 
 - **Generate Demo Data** 📊: Leverage Azure OpenAI models to create realistic dummy data for various use cases
 - **Flexible Storage Options** 💾: Save generated data to Azure Cosmos DB or export it for external use  
@@ -17,9 +17,12 @@ ByteBark is designed to be an intuitive web application where users can:
 
 ## 🎪 Who Is This For?
 
+**Primary Audience:**
+- **Solution Engineers** building customer demonstrations and proof-of-concepts
+- **Pre-Sales Teams** needing realistic demo data for client presentations and AI application showcases
+
+**Secondary Audience:**
 - **Developers** learning to integrate Azure OpenAI services into web applications
-- **Data Engineers** needing realistic demo data for testing and development
-- **UX Professionals** interested in AI-powered user experiences
 - **Azure Enthusiasts** exploring modern cloud application architecture
 - **GitHub Copilot Users** wanting to see AI-assisted development in action
 
@@ -42,31 +45,14 @@ ByteBark is designed to be an intuitive web application where users can:
 
 ## 🏗️ Technology Stack
 
-### Frontend
-- **Framework**: React with TypeScript
-- **Styling**: Modern CSS with responsive design principles
-- **State Management**: Context API / Redux Toolkit
-- **Testing**: React Testing Library & Jest
+Byte Bark is built with modern web technologies and Azure cloud services:
 
-### Backend
-- **Runtime**: Node.js with TypeScript
-- **Framework**: Express.js (or similar)
-- **API Design**: RESTful with OpenAPI documentation
-- **Authentication**: Azure Active Directory integration
+- **Frontend**: React with TypeScript, responsive design
+- **Backend**: Node.js with TypeScript, RESTful APIs
+- **Cloud**: Azure App Services, Cosmos DB, OpenAI Service
+- **Development**: GitHub Actions, ESLint, Prettier, comprehensive testing
 
-### Cloud Infrastructure
-- **Hosting**: Azure App Services
-- **Database**: Azure Cosmos DB
-- **Configuration**: Azure Application Configuration
-- **AI Services**: Azure OpenAI Service
-- **Infrastructure as Code**: Azure Bicep templates
-
-### Development & Deployment
-- **Version Control**: Git with GitHub
-- **CI/CD**: GitHub Actions
-- **Code Quality**: ESLint, Prettier, TypeScript
-- **Testing**: Comprehensive unit, integration, and E2E tests
-- **Monitoring**: Azure Application Insights
+📚 **[View Complete Technology Stack →](docs/TECHNOLOGY_STACK.md)**
 
 ## 🚀 Getting Started
 
@@ -92,66 +78,13 @@ cp .env.example .env
 npm run dev
 ```
 
-### Environment Configuration
-You'll need the following Azure resources:
-- Azure OpenAI Service instance
-- Azure Cosmos DB account
-- Azure App Service (for production)
-- Azure Application Configuration
-
-## 🛠️ Development
-
-### Project Structure
-```
-ByteBark/
-├── src/
-│   ├── components/          # Reusable UI components
-│   ├── pages/              # Route components
-│   ├── services/           # API clients and business logic
-│   ├── utils/              # Helper functions
-│   └── types/              # TypeScript definitions
-├── infrastructure/         # Azure Bicep templates
-├── tests/                  # Test files
-└── docs/                   # Additional documentation
-```
-
-### Available Scripts
-```bash
-npm run dev          # Start development server
-npm run build        # Build for production
-npm run test         # Run test suite
-npm run lint         # Run ESLint
-npm run format       # Format code with Prettier
-npm run type-check   # TypeScript type checking
-```
-
-### Development Principles
-- 🎨 **UX-First**: Always prioritise user experience
-- ♿ **Accessibility**: WCAG 2.1 AA compliance
-- 📱 **Mobile-First**: Responsive design approach
-- ⚡ **Performance**: Optimised for Core Web Vitals
-- 🧪 **Test-Driven**: Comprehensive testing strategy
+📚 **[View Complete Development Guide →](docs/DEVELOPMENT.md)**
 
 ## 🤝 Contributing
 
-We welcome contributions! This project is also a demonstration of GitHub Copilot-powered development workflows.
+We welcome contributions! This project demonstrates GitHub Copilot-powered development workflows.
 
-### Getting Started
-1. Fork the repository
-2. Create a feature branch (`git checkout -b feature/amazing-feature`)
-3. Make your changes following our coding standards
-4. Add tests for new functionality
-5. Ensure all tests pass (`npm test`)
-6. Commit your changes (`git commit -m 'Add amazing feature'`)
-7. Push to the branch (`git push origin feature/amazing-feature`)
-8. Open a Pull Request
-
-### Code Standards
-- Use TypeScript for all new code
-- Follow existing code formatting (Prettier)
-- Include comprehensive tests
-- Update documentation as needed
-- Use Australian English in documentation
+📚 **[View Complete Contributing Guide →](docs/CONTRIBUTING.md)**
 
 ## 📄 License
 
@@ -159,7 +92,7 @@ This project is released into the public domain under the [CC0 1.0 Universal](LI
 
 ## 🐕 About the Name
 
-ByteBark plays on the concept of data "bytes" and a dog's "bark" - representing how this application helps your data speak up! The wolf emoji represents the pack mentality of collaborative development and the wild possibilities of AI-powered applications.
+Byte Bark plays on the concept of data "bytes" and a dog's "bark" - representing how this application helps your data speak up! The wolf emoji represents the pack mentality of collaborative development and the wild possibilities of AI-powered applications.
 
 ## 📞 Support
 
