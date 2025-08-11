@@ -235,6 +235,42 @@
             text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
         }
 
+        .auth-info {
+            margin-top: 10px;
+            font-size: 0.9rem;
+            opacity: 0.9;
+            display: none;
+        }
+
+        .auth-info.show {
+            display: block;
+        }
+
+        .auth-user {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 8px 15px;
+            border-radius: 20px;
+            margin: 5px auto;
+            display: inline-block;
+            backdrop-filter: blur(5px);
+        }
+
+        .logout-btn {
+            background: rgba(231, 76, 60, 0.8);
+            color: white;
+            border: none;
+            padding: 5px 10px;
+            border-radius: 12px;
+            font-size: 0.8rem;
+            cursor: pointer;
+            margin-left: 10px;
+            transition: background 0.3s ease;
+        }
+
+        .logout-btn:hover {
+            background: rgba(231, 76, 60, 1);
+        }
+
         @media (max-width: 768px) {
             .header {
                 padding: 30px 15px 15px;
@@ -271,6 +307,7 @@
     <div class="header">
         <h1>🐺 Byte Bark</h1>
         <p>AI-Powered Demo Data Generation</p>
+        <div id="authInfo" class="auth-info"></div>
     </div>
 
     <div class="container">
@@ -452,8 +489,68 @@
             }
         }
 
-        // Check health when page loads
-        document.addEventListener('DOMContentLoaded', checkHealth);
+        // Check authentication status and update UI
+        async function checkAuthStatus() {
+            try {
+                const response = await fetch('/auth/status');
+                const authData = await response.json();
+                console.log('Auth Status:', authData);
+                
+                const authInfo = document.getElementById('authInfo');
+                
+                if (authData.isEnabled && authData.isAuthenticated && authData.user) {
+                    // Show authenticated user info
+                    authInfo.innerHTML = `
+                        <div class="auth-user">
+                            👤 ${authData.user.name} (${authData.user.email})
+                            <button class="logout-btn" onclick="logout()">Logout</button>
+                        </div>
+                    `;
+                    authInfo.classList.add('show');
+                } else if (authData.isEnabled && !authData.isAuthenticated) {
+                    // Show login prompt (shouldn't happen if middleware works correctly)
+                    authInfo.innerHTML = `
+                        <div class="auth-user">
+                            <a href="/auth/login" style="color: white; text-decoration: none;">🔒 Login Required</a>
+                        </div>
+                    `;
+                    authInfo.classList.add('show');
+                } else {
+                    // Authentication disabled or debug mode
+                    if (!authData.isEnabled) {
+                        console.log('Authentication disabled - debug mode');
+                    }
+                    authInfo.classList.remove('show');
+                }
+            } catch (error) {
+                console.warn('Auth status check failed:', error);
+            }
+        }
+
+        // Logout function
+        async function logout() {
+            try {
+                const response = await fetch('/auth/logout', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    }
+                });
+                const data = await response.json();
+                if (data.success) {
+                    window.location.href = data.redirectUrl || '/';
+                }
+            } catch (error) {
+                console.error('Logout failed:', error);
+                window.location.href = '/auth/logout'; // Fallback to GET request
+            }
+        }
+
+        // Check health and auth status when page loads
+        document.addEventListener('DOMContentLoaded', () => {
+            checkHealth();
+            checkAuthStatus();
+        });
     </script>
 </body>
 </html>
