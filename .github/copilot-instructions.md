@@ -1,7 +1,7 @@
-# GitHub Copilot Instructions for ByteBark 🐺
+# GitHub Copilot Instructions for Byte Bark 🐺
 
 ## Project Overview
-ByteBark is a UX-driven Node.js web application that demonstrates Azure OpenAI integration for creating and managing demo data. The application emphasizes user experience design principles and showcases GitHub Copilot-powered development workflows.
+Byte Bark is a UX-driven Node.js web application that demonstrates Azure OpenAI integration for creating and managing demo data. The application emphasizes user experience design principles and showcases GitHub Copilot-powered development workflows.
 
 ### Core Technologies
 - **Frontend**: Modern web frameworks (React preferred) with responsive design
