@@ -86,6 +86,13 @@ You'll receive:
 - **Not logged in?** Run `az login` first
 - **Permission errors?** Contact your Azure admin
 - **Region issues?** Try `australiasoutheast` instead
+- **Azure CLI extension errors?** Run PowerShell as Administrator and manually delete `%USERPROFILE%\.azure\cliextensions`
+
+### Windows-Specific Issues
+- **WinError 5 (Access Denied)**: This occurs when Azure CLI extensions become corrupted
+  - The script will attempt automatic cleanup
+  - If issues persist, manually delete the extensions folder and restart your terminal
+  - Run `az login --use-device-code` for alternative authentication
 
 ### Get Support
 - 📖 [Detailed Documentation](infrastructure/README.md)
