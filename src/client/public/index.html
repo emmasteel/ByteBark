@@ -102,6 +102,11 @@
                         🐺 Save to Azure Cosmos DB
                     </button>
                 </div>
+                
+                <div class="export-error-message" id="exportErrorMessage">
+                    <h4>❌ Export Error</h4>
+                    <p id="exportErrorText"></p>
+                </div>
             </div>
             
             <div class="data-output">
@@ -130,6 +135,8 @@
         const previewBtn = document.getElementById('previewBtn');
         const saveToCosmosBtn = document.getElementById('saveToCosmosBtn');
         const formatRadios = document.querySelectorAll('input[name="exportFormat"]');
+        const exportErrorMessage = document.getElementById('exportErrorMessage');
+        const exportErrorText = document.getElementById('exportErrorText');
 
         // Store current data for export
         let currentData = null;
@@ -158,9 +165,21 @@
             errorMessage.classList.remove('show');
         }
 
+        function showExportError(message) {
+            exportErrorText.textContent = message;
+            exportErrorMessage.classList.add('show');
+        }
+
+        function hideExportError() {
+            exportErrorMessage.classList.remove('show');
+        }
+
         function showResult(data) {
             // Store data for export functionality
             currentData = data;
+            
+            // Hide any existing export errors when showing new data
+            hideExportError();
             
             // Display metadata
             let metadataHtml = `
@@ -170,7 +189,7 @@
                 <p><strong>Model:</strong> ${data.metadata.model}</p>
             `;
 
-            // Show save status if data was already saved or there was an error
+            // Show save status if data was already saved
             if (data.savedDatasetId) {
                 metadataHtml += `
                     <p><strong>🐺 Cosmos DB:</strong> <span style="color: #22543d;">Saved successfully</span></p>
@@ -181,10 +200,6 @@
                 }
                 // Hide the save button if already saved
                 saveToCosmosBtn.style.display = 'none';
-            } else if (data.saveError) {
-                metadataHtml += `<p><strong>🐺 Cosmos DB:</strong> <span style="color: #e53e3e;">${data.saveError}</span></p>`;
-                // Show save button to allow retry
-                saveToCosmosBtn.style.display = 'inline-block';
             } else {
                 // Data not saved yet, show save button
                 saveToCosmosBtn.style.display = 'inline-block';
@@ -225,6 +240,9 @@
             
             const selectedFormat = document.querySelector('input[name="exportFormat"]:checked').value;
             
+            // Hide any existing export errors
+            hideExportError();
+            
             try {
                 const response = await fetch('/api/demo-data/export', {
                     method: 'POST',
@@ -246,7 +264,7 @@
                 jsonOutput.textContent = previewText;
             } catch (error) {
                 console.error('Preview error:', error);
-                showError('Failed to preview format. Please try again.');
+                showExportError('Failed to preview format. Please try again.');
             }
         }
 
@@ -254,6 +272,9 @@
             if (!currentData) return;
             
             const selectedFormat = document.querySelector('input[name="exportFormat"]:checked').value;
+            
+            // Hide any existing export errors
+            hideExportError();
             
             try {
                 const response = await fetch('/api/demo-data/export', {
@@ -295,7 +316,7 @@
                 window.URL.revokeObjectURL(url);
             } catch (error) {
                 console.error('Download error:', error);
-                showError('Failed to download file. Please try again.');
+                showExportError('Failed to download file. Please try again.');
             }
         }
 
@@ -305,9 +326,12 @@
 
         async function saveToCosmosDb() {
             if (!currentData) {
-                showError('No data to save');
+                showExportError('No data to save');
                 return;
             }
+
+            // Hide any existing export errors
+            hideExportError();
 
             // Disable the save button and show loading state
             saveToCosmosBtn.disabled = true;
@@ -344,11 +368,8 @@
             } catch (error) {
                 console.error('Error saving to Cosmos DB:', error);
                 
-                // Update current data with error information instead of calling showError()
-                currentData.saveError = `Failed to save to Cosmos DB: ${error.message}`;
-                
-                // Refresh the display to show both data and error
-                showResult(currentData);
+                // Show the error in the export section
+                showExportError(`Failed to save to Cosmos DB: ${error.message}`);
                 
                 // Re-enable the button on error
                 saveToCosmosBtn.disabled = false;
