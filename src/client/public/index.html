@@ -49,17 +49,7 @@
                     />
                 </div>
 
-                <div class="form-group">
-                    <label class="checkbox-label">
-                        <input
-                            type="checkbox"
-                            id="saveToCosmosDb"
-                            name="saveToCosmosDb"
-                        />
-                        Save to Azure Cosmos DB
-                        <span class="checkbox-description">Store the generated data in your configured Cosmos DB for later use</span>
-                    </label>
-                </div>
+
 
                 <button type="submit" class="generate-button" id="generateBtn">
                     Generate Demo Data
@@ -108,6 +98,9 @@
                     <button class="export-button" id="previewBtn">
                         👀 Preview Format
                     </button>
+                    <button class="export-button cosmos-save-button" id="saveToCosmosBtn">
+                        🐺 Save to Azure Cosmos DB
+                    </button>
                 </div>
             </div>
             
@@ -126,7 +119,6 @@
         const form = document.getElementById('demoDataForm');
         const promptInput = document.getElementById('prompt');
         const countInput = document.getElementById('count');
-        const saveToCosmosDbCheckbox = document.getElementById('saveToCosmosDb');
         const generateBtn = document.getElementById('generateBtn');
         const loading = document.getElementById('loading');
         const errorMessage = document.getElementById('errorMessage');
@@ -136,6 +128,7 @@
         const jsonOutput = document.getElementById('jsonOutput');
         const downloadBtn = document.getElementById('downloadBtn');
         const previewBtn = document.getElementById('previewBtn');
+        const saveToCosmosBtn = document.getElementById('saveToCosmosBtn');
         const formatRadios = document.querySelectorAll('input[name="exportFormat"]');
 
         // Store current data for export
@@ -177,7 +170,7 @@
                 <p><strong>Model:</strong> ${data.metadata.model}</p>
             `;
 
-            // Add Cosmos DB information if data was saved
+            // Show save status if data was already saved or there was an error
             if (data.savedDatasetId) {
                 metadataHtml += `
                     <p><strong>🐺 Cosmos DB:</strong> <span style="color: #22543d;">Saved successfully</span></p>
@@ -186,8 +179,15 @@
                 if (data.cosmosDbDetails) {
                     metadataHtml += `<p><strong>Database:</strong> ${data.cosmosDbDetails.databaseId}/${data.cosmosDbDetails.containerId}</p>`;
                 }
+                // Hide the save button if already saved
+                saveToCosmosBtn.style.display = 'none';
             } else if (data.saveError) {
                 metadataHtml += `<p><strong>🐺 Cosmos DB:</strong> <span style="color: #e53e3e;">${data.saveError}</span></p>`;
+                // Show save button to allow retry
+                saveToCosmosBtn.style.display = 'inline-block';
+            } else {
+                // Data not saved yet, show save button
+                saveToCosmosBtn.style.display = 'inline-block';
             }
 
             metadata.innerHTML = metadataHtml;
@@ -292,13 +292,89 @@
             resultSection.classList.remove('show');
         }
 
-        async function generateDemoData(prompt, count, saveToCosmosDb = false) {
+        async function saveToCosmosDb() {
+            if (!currentData) {
+                showError('No data to save');
+                return;
+            }
+
+            // Disable the save button and show loading state
+            saveToCosmosBtn.disabled = true;
+            saveToCosmosBtn.textContent = 'Saving...';
+
+            try {
+                const response = await fetch('/api/demo-data/save', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        data: currentData.data,
+                        metadata: currentData.metadata
+                    })
+                });
+
+                const result = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(result.message || `HTTP error! status: ${response.status}`);
+                }
+
+                // Update current data with save information
+                currentData.savedDatasetId = result.savedDatasetId;
+                currentData.cosmosDbDetails = result.cosmosDbDetails;
+
+                // Refresh the display to show save success
+                showResult(currentData);
+
+                // Show success notification  
+                showSuccessMessage(`Data saved successfully! Dataset ID: ${result.savedDatasetId}`);
+
+            } catch (error) {
+                console.error('Error saving to Cosmos DB:', error);
+                showError(`Failed to save to Cosmos DB: ${error.message}`);
+                
+                // Re-enable the button on error
+                saveToCosmosBtn.disabled = false;
+                saveToCosmosBtn.textContent = '🐺 Save to Azure Cosmos DB';
+            }
+        }
+
+        function showSuccessMessage(message) {
+            // Create a temporary success message element
+            const successDiv = document.createElement('div');
+            successDiv.className = 'success-message';
+            successDiv.innerHTML = `
+                <h3>✅ Success</h3>
+                <p>${message}</p>
+            `;
+            successDiv.style.cssText = `
+                background-color: #f0fff4;
+                border: 1px solid #68d391;
+                border-radius: 8px;
+                padding: 16px;
+                margin: 16px 0;
+                color: #22543d;
+            `;
+
+            // Insert after the metadata
+            metadata.parentNode.insertBefore(successDiv, metadata.nextSibling);
+
+            // Remove after 5 seconds
+            setTimeout(() => {
+                if (successDiv.parentNode) {
+                    successDiv.parentNode.removeChild(successDiv);
+                }
+            }, 5000);
+        }
+
+        async function generateDemoData(prompt, count) {
             const response = await fetch('/api/demo-data/generate', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json'
                 },
-                body: JSON.stringify({ prompt, count, saveToCosmosDb })
+                body: JSON.stringify({ prompt, count })
             });
 
             const data = await response.json();
@@ -315,7 +391,6 @@
 
             const prompt = promptInput.value.trim();
             const count = parseInt(countInput.value);
-            const saveToCosmosDb = saveToCosmosDbCheckbox.checked;
 
             if (!prompt) {
                 showError('Please enter a prompt');
@@ -330,7 +405,7 @@
             showLoading();
 
             try {
-                const result = await generateDemoData(prompt, count, saveToCosmosDb);
+                const result = await generateDemoData(prompt, count);
                 showResult(result);
             } catch (error) {
                 console.error('Error generating demo data:', error);
@@ -359,6 +434,7 @@
         // Export functionality event listeners
         downloadBtn.addEventListener('click', downloadFormat);
         previewBtn.addEventListener('click', previewFormat);
+        saveToCosmosBtn.addEventListener('click', saveToCosmosDb);
         
         // Update preview when format changes
         formatRadios.forEach(radio => {

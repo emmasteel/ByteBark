@@ -10,7 +10,7 @@ const cosmosDbService = new CosmosDbService();
 // POST /api/demo-data/generate
 demoDataRouter.post('/generate', async (req: Request, res: Response) => {
   try {
-    const { prompt, count, saveToCosmosDb }: DemoDataRequest = req.body;
+    const { prompt, count }: { prompt: string; count: number } = req.body;
 
     // Validation
     if (!prompt || typeof prompt !== 'string' || prompt.trim().length === 0) {
@@ -30,43 +30,10 @@ demoDataRouter.post('/generate', async (req: Request, res: Response) => {
     // Generate demo data
     const result = await openAIService.generateDemoData({ prompt, count });
     
-    let savedDatasetId: string | null = null;
-    let cosmosDbDetails = null;
-
-    // Save to Cosmos DB if requested and configured
-    if (saveToCosmosDb) {
-      if (cosmosDbService.isConfiguredProperly()) {
-        try {
-          savedDatasetId = await cosmosDbService.saveDataset(result.data, result.metadata);
-          cosmosDbDetails = cosmosDbService.getConnectionDetails();
-        } catch (saveError) {
-          console.error('Failed to save to Cosmos DB:', saveError);
-          // Don't fail the entire request if saving fails
-          return res.json({
-            success: true,
-            ...result,
-            saveError: 'Failed to save dataset to Cosmos DB. The data generation was successful, but saving failed.'
-          });
-        }
-      } else {
-        return res.json({
-          success: true,
-          ...result,
-          saveError: 'Cosmos DB is not configured. Please check your environment variables to enable data saving.'
-        });
-      }
-    }
-    
     const response: any = {
       success: true,
       ...result
     };
-
-    if (savedDatasetId) {
-      response.savedDatasetId = savedDatasetId;
-      response.cosmosDbDetails = cosmosDbDetails;
-      response.message = `Dataset generated and saved successfully with ID: ${savedDatasetId}`;
-    }
 
     res.json(response);
   } catch (error) {
