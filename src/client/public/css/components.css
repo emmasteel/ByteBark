@@ -1,11 +1,11 @@
 /* Component styles - Form, button, and interactive component styles */
 
 .generator-form {
-    background: #161b22;
-    border: 1px solid #30363d;
-    padding: 40px;
+    background: rgb(22, 27, 34);
+    border: none;
+    padding: 24px;
     border-radius: 12px;
-    margin-bottom: 30px;
+    margin-top: 20px;
 }
 
 .generator-form h2 {
@@ -73,27 +73,37 @@
 .generate-button {
     width: 100%;
     padding: 15px 20px;
-    background: #238636;
-    color: white;
-    border: none;
+    /* slightly lighter dark-grey fill + gradient border */
+    background: transparent;
+    color: #ffffff;
+    border: 2px solid transparent;
     border-radius: 6px;
+    background-image:
+        linear-gradient(#1f242d, #1f242d),                    /* inner slightly lighter grey */
+        linear-gradient(90deg,#389cff 0%, #3000a0 100%);      /* border gradient */
+    background-origin: padding-box, border-box;
+    background-clip: padding-box, border-box;
     font-size: 1.1rem;
     font-weight: 600;
     cursor: pointer;
-    transition: all 0.15s ease;
-    text-transform: uppercase;
+    transition: transform 0.15s ease, filter 0.15s ease;
     letter-spacing: 0.5px;
 }
 
 .generate-button:hover:not(:disabled) {
-    background: #2ea043;
+    filter: brightness(1.1);
     transform: translateY(-1px);
 }
 
+/* disabled (thinking) state – same style but greyed out */
 .generate-button:disabled {
-    background: #6e7681;
+    background-image:
+        linear-gradient(#2d333b, #2d333b),                    /* darker grey inner */
+        linear-gradient(90deg,#555c66 0%, #3d434d 100%);      /* grey border gradient */
+    color: #9ca3af;
     cursor: not-allowed;
     transform: none;
+    filter: none;
 }
 
 .loading {
@@ -158,11 +168,11 @@
 }
 
 .result-section {
-    background: #161b22;
-    border: 1px solid #30363d;
-    border-radius: 8px;
-    padding: 25px;
-    margin-top: 30px;
+    background: rgb(22, 27, 34);
+    border: none;
+    padding: 24px;
+    border-radius: 12px;
+    margin-top: 20px;
     display: none;
 }
 

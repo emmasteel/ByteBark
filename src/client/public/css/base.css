@@ -9,16 +9,20 @@
 body {
     font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
         'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue', sans-serif;
-    background: #0d1117;
-    color: #f0f6fc;
+    background: #000000;
+    color: rgb(139, 148, 158);
     min-height: 100vh;
     display: flex;
     flex-direction: column;
     line-height: 1.6;
 }
 
+h2, h3, h4, h5, h6 {
+    color: #ffffff;
+}
+
 .result-section {
-    background: #161b22;
+    background: #000000;
     border: 1px solid #30363d;
     border-radius: 8px;
     padding: 25px;
@@ -31,7 +35,7 @@ body {
 }
 
 .result-section h3 {
-    color: #7dd3fc;
+    color: #ffffff;
     font-size: 1.3rem;
     margin-bottom: 20px;
     font-weight: 600;
@@ -40,13 +44,13 @@ body {
 .export-options {
     background: #0d1117;
     border: 1px solid #30363d;
-    padding: 20px;
-    border-radius: 8px;
+    padding: 15px;
+    border-radius: 6px;
     margin-bottom: 20px;
 }
 
 .export-options h4 {
-    color: #f0f6fc;
+    color: #ffffff;
     font-size: 1.1rem;
     margin-bottom: 15px;
     font-weight: 600;
@@ -72,7 +76,7 @@ body {
 
 .format-option label {
     font-size: 0.9rem;
-    color: #e6edf3;
+    color: rgb(139, 148, 158);
     cursor: pointer;
     font-weight: 500;
 }
@@ -85,14 +89,19 @@ body {
 
 .export-button {
     padding: 10px 16px;
-    background: #238636;
+    background: transparent;
     color: #ffffff;
-    border: none;
+    border: 2px solid transparent;
     border-radius: 6px;
+    background-image:
+        linear-gradient(#1f242d, #1f242d),      /* lighter dark grey inner */
+        linear-gradient(90deg,#389cff 0%,#3000a0 100%);
+    background-origin: padding-box, border-box;
+    background-clip: padding-box, border-box;
     font-size: 0.9rem;
     font-weight: 600;
     cursor: pointer;
-    transition: all 0.15s ease;
+    transition: transform 0.15s ease, filter 0.15s ease;
     text-decoration: none;
     display: inline-flex;
     align-items: center;
@@ -100,22 +109,64 @@ body {
 }
 
 .export-button:hover:not(:disabled) {
-    background: #2ea043;
+    filter: brightness(1.1);
     transform: translateY(-1px);
 }
 
 .export-button:disabled {
-    background: #6e7681;
+    background-image:
+        linear-gradient(#2d333b, #2d333b),
+        linear-gradient(90deg,#555c66 0%, #3d434d 100%);
+    color: #9ca3af;
     cursor: not-allowed;
     transform: none;
+    filter: none;
 }
 
 .export-button.active {
-    background: #1f6feb;
+    background-image:
+        linear-gradient(#1f242d, #1f242d),
+        linear-gradient(90deg,#1f6feb 0%, #3000a0 100%);
+}
+
+/* --- individual export-button gradients --------------------------------- */
+
+/* Download  📥  – blue ➜ purple */
+#downloadBtn {
+    background-image:
+        linear-gradient(#1f242d, #1f242d),                 /* inner fill */
+        linear-gradient(
+            90deg,
+            #add6ff 0%,           /* quick white flash (~5 %) */
+            #add6ff 5%,
+            #389cff 25%,          /* bright blue */
+            #3000a0 100%          /* deep purple */
+        );
+}
+/*110deg,#ffffff 0%,#389cff 20%,#3000a0 90%, #943ada 100%
+/* Preview  👀  – purple ➜ blue */
+#previewBtn {
+    background-image:
+        linear-gradient(#1f242d, #1f242d),
+        linear-gradient(90deg,#3000a0 0%, #943ada 100%);
+}
+
+/* disabled states – greyed out but keep direction  */
+#downloadBtn:disabled {
+    background-image:
+        linear-gradient(#2d333b, #2d333b),
+        linear-gradient(90deg,#555c66 0%, #3d434d 100%);
+    color: #9ca3af;
+}
+
+#previewBtn:disabled {
+    background-image:
+        linear-gradient(#2d333b, #2d333b),
+        linear-gradient(90deg,#3d434d 0%, #555c66 100%);
 }
 
 .metadata {
-    background: #0d1117;
+    background: #000000;
     border: 1px solid #30363d;
     padding: 15px;
     border-radius: 6px;
@@ -124,7 +175,7 @@ body {
 
 .metadata p {
     margin: 5px 0;
-    color: #e6edf3;
+    color: rgb(139, 148, 158);
 }
 
 .metadata strong {
@@ -132,15 +183,15 @@ body {
 }
 
 .data-output h4 {
-    color: #f0f6fc;
+    color: #ffffff;
     font-size: 1.1rem;
     margin-bottom: 15px;
     font-weight: 600;
 }
 
 .json-output {
-    background: #0d1117;
-    color: #e6edf3;
+    background: #000000;
+    color: rgb(139, 148, 158);
     padding: 20px;
     border-radius: 8px;
     overflow-x: auto;
@@ -156,7 +207,7 @@ body {
 .footer {
     text-align: center;
     padding: 30px 20px;
-    color: #7d8590;
+    color: rgb(139, 148, 158);
     font-size: 0.9rem;
 }
 

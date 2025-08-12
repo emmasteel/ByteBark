@@ -50,11 +50,11 @@
 
 /* Cosmos save button special styling */
 .cosmos-save-button {
-    background: #8b5cf6 !important;
+    background: #943ada !important;
 }
 
 .cosmos-save-button:hover:not(:disabled) {
-    background: #7c3aed !important;
+    background: #7833ae !important;
 }
 
 @media (max-width: 768px) {
