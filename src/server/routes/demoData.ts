@@ -197,8 +197,8 @@ demoDataRouter.get('/datasets', async (req: Request, res: Response) => {
       });
     }
 
-    const limit = parseInt(req.query.limit as string) || 50;
-    if (limit < 1 || limit > 100) {
+    const limit = req.query.limit ? parseInt(req.query.limit as string) : 50;
+    if (isNaN(limit) || limit < 1 || limit > 100) {
       return res.status(400).json({
         error: 'Validation Error',
         message: 'Limit must be between 1 and 100'

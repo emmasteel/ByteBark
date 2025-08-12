@@ -27,11 +27,17 @@ jest.mock('@azure/cosmos', () => {
   };
 
   const mockDatabase = {
-    container: jest.fn(() => mockContainer)
+    container: jest.fn(() => mockContainer),
+    containers: {
+      createIfNotExists: jest.fn().mockResolvedValue({ container: mockContainer })
+    }
   };
 
   const mockClient = {
-    database: jest.fn(() => mockDatabase)
+    database: jest.fn(() => mockDatabase),
+    databases: {
+      createIfNotExists: jest.fn().mockResolvedValue({ database: mockDatabase })
+    }
   };
 
   return {

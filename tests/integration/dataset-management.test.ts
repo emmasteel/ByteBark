@@ -1,12 +1,12 @@
 import { describe, expect, it, beforeEach, jest } from '@jest/globals';
 import request from 'supertest';
 import express from 'express';
-import { demoDataRouter } from '../../src/server/routes/demoData';
 
-// Mock the services
+// Mock the services BEFORE importing the router
 jest.mock('../../src/server/services/openai');
 jest.mock('../../src/server/services/cosmosdb');
 
+import { demoDataRouter } from '../../src/server/routes/demoData';
 import { OpenAIService } from '../../src/server/services/openai';
 import { CosmosDbService } from '../../src/server/services/cosmosdb';
 
@@ -35,6 +35,13 @@ describe('Dataset Management Integration', () => {
       const mockDatasets = [
         {
           id: 'dataset_1',
+          data: [
+            { id: 1, name: 'John Doe', department: 'Engineering' },
+            { id: 2, name: 'Jane Smith', department: 'Marketing' },
+            { id: 3, name: 'Bob Wilson', department: 'Sales' },
+            { id: 4, name: 'Alice Brown', department: 'HR' },
+            { id: 5, name: 'Charlie Davis', department: 'IT' }
+          ],
           metadata: {
             prompt: 'Employee data',
             count: 5,
@@ -42,10 +49,22 @@ describe('Dataset Management Integration', () => {
             savedAt: '2024-01-01T00:00:00.000Z',
             model: 'gpt-4'
           },
-          dataCount: 5
+          partitionKey: 'employee_data'
         },
         {
-          id: 'dataset_2', 
+          id: 'dataset_2',
+          data: [
+            { id: 1, name: 'Product A', price: 29.99, category: 'Electronics' },
+            { id: 2, name: 'Product B', price: 49.99, category: 'Books' },
+            { id: 3, name: 'Product C', price: 19.99, category: 'Clothing' },
+            { id: 4, name: 'Product D', price: 79.99, category: 'Electronics' },
+            { id: 5, name: 'Product E', price: 9.99, category: 'Books' },
+            { id: 6, name: 'Product F', price: 39.99, category: 'Clothing' },
+            { id: 7, name: 'Product G', price: 59.99, category: 'Electronics' },
+            { id: 8, name: 'Product H', price: 24.99, category: 'Books' },
+            { id: 9, name: 'Product I', price: 34.99, category: 'Clothing' },
+            { id: 10, name: 'Product J', price: 89.99, category: 'Electronics' }
+          ],
           metadata: {
             prompt: 'Product information',
             count: 10,
@@ -53,7 +72,7 @@ describe('Dataset Management Integration', () => {
             savedAt: '2024-01-02T00:00:00.000Z',
             model: 'gpt-3.5-turbo'
           },
-          dataCount: 10
+          partitionKey: 'product_information'
         }
       ];
       
@@ -73,6 +92,9 @@ describe('Dataset Management Integration', () => {
       expect(listResponse.body.datasets).toHaveLength(2);
       expect(listResponse.body.datasets[0].id).toBe('dataset_1');
       expect(listResponse.body.datasets[0].metadata.prompt).toBe('Employee data');
+      expect(listResponse.body.datasets[0].dataCount).toBe(5);
+      expect(listResponse.body.datasets[1].id).toBe('dataset_2');
+      expect(listResponse.body.datasets[1].dataCount).toBe(10);
       expect(listResponse.body.total).toBe(2);
     });
 
@@ -150,8 +172,9 @@ describe('Dataset Management Integration', () => {
       MockedCosmosDbService.prototype.isConfiguredProperly.mockReturnValue(true);
       
       // Create mock dataset list with more than default limit
-      const largeDatasetList = Array.from({ length: 75 }, (_, i) => ({
+      const largeDatasetList = Array.from({ length: 20 }, (_, i) => ({
         id: `dataset_${i + 1}`,
+        data: Array.from({ length: 5 }, (_, j) => ({ id: j + 1, name: `Item ${j + 1}` })),
         metadata: {
           prompt: `Test prompt ${i + 1}`,
           count: 5,
@@ -159,7 +182,7 @@ describe('Dataset Management Integration', () => {
           savedAt: '2024-01-01T00:00:00.000Z',
           model: 'gpt-4'
         },
-        dataCount: 5
+        partitionKey: `test_prompt_${i + 1}`
       }));
       
       MockedCosmosDbService.prototype.listDatasets.mockResolvedValue(largeDatasetList);

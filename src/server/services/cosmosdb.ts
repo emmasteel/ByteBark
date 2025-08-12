@@ -123,12 +123,20 @@ export class CosmosDbService {
     await this.ensureContainer();
 
     try {
-      // Use correct partition key when reading
       if (!this.container) {
         throw new Error('Cosmos DB container is not initialized.');
       }
-      const { resource } = await this.container.item(datasetId, datasetId).read<SavedDataset>();
-      return resource || null;
+      
+      // Use cross-partition query to find the dataset by ID since we don't know the partition key
+      const querySpec = {
+        query: 'SELECT * FROM c WHERE c.id = @id',
+        parameters: [
+          { name: '@id', value: datasetId }
+        ]
+      };
+      
+      const { resources } = await this.container.items.query<SavedDataset>(querySpec).fetchAll();
+      return resources.length > 0 ? resources[0] : null;
     } catch (error) {
       if (error instanceof Error && error.message.includes('NotFound')) return null;
       console.error('Error retrieving dataset from Cosmos DB:', error);
