@@ -1,8 +1,65 @@
 /* Utilities - Responsive design and utility classes */
 
+/* Authentication info styling */
+.auth-info {
+    margin-top: 20px;
+}
+
+.auth-info.show {
+    display: block;
+}
+
+.auth-user {
+    color: #7d8590;
+    font-size: 0.9rem;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    justify-content: center;
+}
+
+.logout-btn {
+    background: #f85149;
+    color: white;
+    border: none;
+    padding: 4px 8px;
+    border-radius: 4px;
+    font-size: 0.8rem;
+    cursor: pointer;
+    transition: background 0.15s ease;
+}
+
+.logout-btn:hover {
+    background: #da3633;
+}
+
+/* Success message styling */
+.success-message {
+    background-color: #0d1117;
+    border: 1px solid #238636;
+    border-radius: 8px;
+    padding: 16px;
+    margin: 16px 0;
+    color: #7dd3fc;
+}
+
+.success-message h3 {
+    color: #7dd3fc;
+    font-weight: 600;
+}
+
+/* Cosmos save button special styling */
+.cosmos-save-button {
+    background: #8b5cf6 !important;
+}
+
+.cosmos-save-button:hover:not(:disabled) {
+    background: #7c3aed !important;
+}
+
 @media (max-width: 768px) {
     .header {
-        padding: 30px 15px 15px;
+        padding: 40px 15px 25px;
     }
 
     .header h1 {
@@ -14,11 +71,11 @@
     }
 
     .container {
-        padding: 15px;
+        padding: 20px 15px;
     }
 
     .generator-form {
-        padding: 20px;
+        padding: 25px;
     }
 
     .generator-form h2 {
@@ -28,5 +85,24 @@
     .generate-button {
         font-size: 1rem;
         padding: 12px 16px;
+    }
+
+    .format-selection {
+        flex-direction: column;
+        gap: 10px;
+    }
+
+    .export-buttons {
+        flex-direction: column;
+    }
+
+    .export-button {
+        width: 100%;
+        justify-content: center;
+    }
+
+    .auth-user {
+        flex-direction: column;
+        gap: 8px;
     }
 }
