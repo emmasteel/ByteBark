@@ -1,0 +1,208 @@
+name: Deploy ByteBark to Azure
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: 'Target environment'
+        required: true
+        default: 'dev'
+        type: choice
+        options:
+        - dev
+        - staging
+        - prod
+      resource_prefix:
+        description: 'Resource prefix (3-8 chars)'
+        required: true
+        default: 'bytebark'
+      location:
+        description: 'Azure region'
+        required: true
+        default: 'australiaeast'
+        type: choice
+        options:
+        - australiaeast
+        - australiasoutheast
+        - eastus2
+        - westeurope
+        - southeastasia
+      admin_email:
+        description: 'Administrator email'
+        required: true
+
+env:
+  NODE_VERSION: '18'
+
+jobs:
+  deploy-infrastructure:
+    runs-on: ubuntu-latest
+    environment: ${{ github.event.inputs.environment }}
+    
+    outputs:
+      web_app_name: ${{ steps.deploy.outputs.WEB_APP_NAME }}
+      resource_group: ${{ steps.deploy.outputs.RESOURCE_GROUP }}
+      web_app_url: ${{ steps.deploy.outputs.WEB_APP_URL }}
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Azure Login
+      uses: azure/login@v1
+      with:
+        creds: ${{ secrets.AZURE_CREDENTIALS }}
+
+    - name: Deploy Infrastructure
+      id: deploy
+      run: |
+        # Set variables
+        ENVIRONMENT="${{ github.event.inputs.environment }}"
+        LOCATION="${{ github.event.inputs.location }}"
+        RESOURCE_PREFIX="${{ github.event.inputs.resource_prefix }}"
+        ADMIN_EMAIL="${{ github.event.inputs.admin_email }}"
+        RESOURCE_GROUP="rg-${RESOURCE_PREFIX}-${ENVIRONMENT}"
+        
+        echo "RESOURCE_GROUP=$RESOURCE_GROUP" >> $GITHUB_OUTPUT
+        
+        # Create resource group if it doesn't exist
+        if ! az group show --name "$RESOURCE_GROUP" >/dev/null 2>&1; then
+          echo "Creating resource group: $RESOURCE_GROUP"
+          az group create --name "$RESOURCE_GROUP" --location "$LOCATION" --tags Environment="$ENVIRONMENT" Application=ByteBark
+        fi
+        
+        # Deploy infrastructure
+        DEPLOYMENT_NAME="bytebark-github-$(date +%Y%m%d-%H%M%S)"
+        
+        DEPLOYMENT_OUTPUT=$(az deployment group create \
+          --resource-group "$RESOURCE_GROUP" \
+          --template-file "infrastructure/main.bicep" \
+          --parameters environmentName="$ENVIRONMENT" location="$LOCATION" resourcePrefix="$RESOURCE_PREFIX" adminEmail="$ADMIN_EMAIL" \
+          --name "$DEPLOYMENT_NAME" \
+          --query "properties.outputs" \
+          -o json)
+        
+        # Parse outputs
+        WEB_APP_NAME=$(echo "$DEPLOYMENT_OUTPUT" | jq -r '.webAppName.value')
+        WEB_APP_URL=$(echo "$DEPLOYMENT_OUTPUT" | jq -r '.webAppUrl.value')
+        COSMOS_DB_NAME=$(echo "$DEPLOYMENT_OUTPUT" | jq -r '.cosmosDbAccountName.value')
+        OPENAI_SERVICE_NAME=$(echo "$DEPLOYMENT_OUTPUT" | jq -r '.openAiServiceName.value')
+        KEY_VAULT_NAME=$(echo "$DEPLOYMENT_OUTPUT" | jq -r '.keyVaultName.value')
+        
+        echo "WEB_APP_NAME=$WEB_APP_NAME" >> $GITHUB_OUTPUT
+        echo "WEB_APP_URL=$WEB_APP_URL" >> $GITHUB_OUTPUT
+        
+        # Create Azure AD App Registration
+        APP_NAME="${RESOURCE_PREFIX}-bytebark-app"
+        REDIRECT_URI="${WEB_APP_URL}/auth/callback"
+        
+        # Check if app already exists
+        EXISTING_APP=$(az ad app list --display-name "$APP_NAME" --query "[0].appId" -o tsv)
+        
+        if [ -z "$EXISTING_APP" ] || [ "$EXISTING_APP" = "null" ]; then
+          echo "Creating new Azure AD app registration..."
+          APP_ID=$(az ad app create \
+            --display-name "$APP_NAME" \
+            --web-redirect-uris "$REDIRECT_URI" \
+            --enable-id-token-issuance true \
+            --query "appId" \
+            -o tsv)
+          az ad sp create --id "$APP_ID" >/dev/null 2>&1 || true
+          CLIENT_SECRET=$(az ad app credential reset --id "$APP_ID" --query "password" -o tsv)
+        else
+          echo "Using existing Azure AD app registration..."
+          APP_ID="$EXISTING_APP"
+          CLIENT_SECRET=$(az ad app credential reset --id "$APP_ID" --query "password" -o tsv)
+        fi
+        
+        TENANT_ID=$(az account show --query "tenantId" -o tsv)
+        
+        # Update Key Vault secrets
+        az keyvault secret set --vault-name "$KEY_VAULT_NAME" --name "azure-ad-client-id" --value "$APP_ID" >/dev/null
+        az keyvault secret set --vault-name "$KEY_VAULT_NAME" --name "azure-ad-client-secret" --value "$CLIENT_SECRET" >/dev/null
+        az keyvault secret set --vault-name "$KEY_VAULT_NAME" --name "azure-ad-tenant-id" --value "$TENANT_ID" >/dev/null
+        
+        # Get and set other service secrets
+        OPENAI_KEY=$(az cognitiveservices account keys list --name "$OPENAI_SERVICE_NAME" --resource-group "$RESOURCE_GROUP" --query "key1" -o tsv)
+        az keyvault secret set --vault-name "$KEY_VAULT_NAME" --name "openai-api-key" --value "$OPENAI_KEY" >/dev/null
+        
+        COSMOS_KEY=$(az cosmosdb keys list --name "$COSMOS_DB_NAME" --resource-group "$RESOURCE_GROUP" --query "primaryMasterKey" -o tsv)
+        az keyvault secret set --vault-name "$KEY_VAULT_NAME" --name "cosmos-db-key" --value "$COSMOS_KEY" >/dev/null
+        
+        # Grant Key Vault access to web app managed identity
+        WEB_APP_PRINCIPAL_ID=$(az webapp identity show --name "$WEB_APP_NAME" --resource-group "$RESOURCE_GROUP" --query "principalId" -o tsv)
+        az keyvault set-policy --name "$KEY_VAULT_NAME" --object-id "$WEB_APP_PRINCIPAL_ID" --secret-permissions get list
+        
+        echo "Infrastructure deployment completed successfully!"
+        echo "Web App: $WEB_APP_URL"
+
+  deploy-application:
+    runs-on: ubuntu-latest
+    needs: deploy-infrastructure
+    environment: ${{ github.event.inputs.environment }}
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: ${{ env.NODE_VERSION }}
+        cache: 'npm'
+
+    - name: Install dependencies
+      run: npm ci
+
+    - name: Build application
+      run: npm run build
+
+    - name: Azure Login
+      uses: azure/login@v1
+      with:
+        creds: ${{ secrets.AZURE_CREDENTIALS }}
+
+    - name: Deploy to Azure App Service
+      uses: azure/webapps-deploy@v2
+      with:
+        app-name: ${{ needs.deploy-infrastructure.outputs.web_app_name }}
+        slot-name: production
+        package: .
+
+    - name: Restart App Service
+      run: |
+        az webapp restart --name "${{ needs.deploy-infrastructure.outputs.web_app_name }}" --resource-group "${{ needs.deploy-infrastructure.outputs.resource_group }}"
+
+    - name: Wait for app to start
+      run: sleep 30
+
+    - name: Test deployment
+      run: |
+        # Test the health endpoint
+        curl -f "${{ needs.deploy-infrastructure.outputs.web_app_url }}/api/health" || exit 1
+        echo "Deployment test passed!"
+
+  notify-completion:
+    runs-on: ubuntu-latest
+    needs: [deploy-infrastructure, deploy-application]
+    if: always()
+    
+    steps:
+    - name: Deployment Summary
+      run: |
+        echo "🐺 ByteBark Deployment Summary"
+        echo "=============================="
+        echo ""
+        if [ "${{ needs.deploy-application.result }}" == "success" ]; then
+          echo "✅ Deployment Status: SUCCESS"
+          echo "🌐 Application URL: ${{ needs.deploy-infrastructure.outputs.web_app_url }}"
+          echo "📦 Resource Group: ${{ needs.deploy-infrastructure.outputs.resource_group }}"
+          echo "🎯 Environment: ${{ github.event.inputs.environment }}"
+          echo "📍 Region: ${{ github.event.inputs.location }}"
+          echo ""
+          echo "🎉 Your ByteBark application is now live!"
+        else
+          echo "❌ Deployment Status: FAILED"
+          echo ""
+          echo "Please check the workflow logs for details."
+        fi

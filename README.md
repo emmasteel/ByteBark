@@ -44,14 +44,32 @@ Byte Bark is built with modern web technologies and Azure cloud services. For de
 
 ## 🚀 Getting Started
 
-### Prerequisites
+### Quick Deploy to Azure ☁️
+
+Deploy ByteBark to Azure in just a few commands:
+
+```bash
+git clone https://github.com/emmasteel/ByteBark.git
+cd ByteBark
+./infrastructure/scripts/deploy-bytebark.sh
+```
+
+**For detailed deployment instructions, see [DEPLOY.md](DEPLOY.md)**
+
+### Local Development Setup 💻
+
+#### Prerequisites
 - Node.js (v18 or later)
-- Azure subscription
+- Azure subscription (optional - app works in demo mode without it)
 - Git
 
 ### Azure Cosmos DB Setup (Optional)
 
-To enable dataset saving functionality, you'll need to provision an Azure Cosmos DB account:
+To enable dataset saving functionality, you'll need to provision an Azure Cosmos DB account.
+
+**For automated setup, use our deployment scripts in [DEPLOY.md](DEPLOY.md).**
+
+#### Manual Setup (Advanced Users)
 
 #### 1. Create Cosmos DB Account
 ```bash
@@ -97,7 +115,7 @@ az cosmosdb keys list \
 
 **Note:** Without Cosmos DB configuration, the application will still work perfectly for generating demo data, but the save functionality will be disabled.
 
-### Installation
+### Local Installation
 ```bash
 # Clone the repository
 git clone https://github.com/emmasteel/ByteBark.git
