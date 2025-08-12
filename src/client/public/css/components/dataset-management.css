@@ -9,9 +9,10 @@
 }
 
 .section-header {
+    position: relative;
     display: flex;
     align-items: center;
-    justify-content: space-between;
+    justify-content: center;   /* centre the title block */
     cursor: pointer;
     padding: 8px 12px;
     border-radius: 8px;
@@ -33,12 +34,20 @@
     flex: 1;
 }
 
+.section-header h2 {
+    flex: 0 1 auto;            /* shrink-to-fit, no extra stretching */
+    text-align: center;        /* horizontally centre text within itself */
+    margin: 0;                 /* remove default margin */
+}
+
 .section-header .arrow {
+    position: absolute;        /* keep arrow on the far right */
+    right: 12px;
+    margin-left: 0;            /* reset previous margin */
     color: #f0f6fc;
     font-size: 1.2rem;
     user-select: none;
     transition: transform 0.2s ease;
-    margin-left: 16px;
 }
 
 .dataset-controls {
