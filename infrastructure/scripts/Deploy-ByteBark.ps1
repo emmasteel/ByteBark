@@ -108,6 +108,24 @@ try {
         throw "Azure CLI is not installed. Please install it from https://docs.microsoft.com/cli/azure/install-azure-cli"
     }
 
+    # --- new: remove corrupted aks-preview extension --------------------------
+    $badExt = "aks-preview"
+    try {
+        $isInstalled = az extension list --query "[?name=='$badExt'] | length(@)" -o tsv 2>$null
+        if ($isInstalled -eq 1) {
+            Write-ColorOutput "Removing corrupted Azure CLI extension '$badExt'..." -Color "Yellow"
+            az extension remove --name $badExt 2>$null
+        }
+    } catch { }   # ignore any errors
+
+    # hard-delete residual folder (handles WinError 5 case)
+    $extFolder = Join-Path "$env:USERPROFILE\.azure\cliextensions" $badExt
+    if (Test-Path $extFolder) {
+        Write-ColorOutput "Forcibly deleting '$extFolder'..." -Color "Yellow"
+        Remove-Item -Path $extFolder -Recurse -Force -ErrorAction SilentlyContinue
+    }
+    # -------------------------------------------------------------------------
+
     # Check if user is logged in to Azure
     if (-not $SkipLogin) {
         Write-ColorOutput "Checking Azure authentication..." -Color "Yellow"
@@ -121,10 +139,34 @@ try {
         }
         catch {
             Write-ColorOutput "Please log in to Azure..." -Color "Yellow"
-            az login
+            az connect
             if ($LASTEXITCODE -ne 0) {
                 throw "Azure login failed"
             }
+        }
+    }
+
+    # Ensure Microsoft Graph access token (needed for az ad commands)
+    try {
+        az account get-access-token --resource-type ms-graph -o none 2>$null
+        if ($LASTEXITCODE -ne 0) { throw "interaction required" }
+    } catch {
+        # Auto-repair generic “PermissionError in cliextensions” issue
+        if ($_.Exception.Message -like "*\.azure\cliextensions*Access is denied*") {
+            Write-ColorOutput "⚙️  Detected corrupted CLI extensions – purging and retrying..." -Color "Yellow"
+            $extRoot = "$env:USERPROFILE\.azure\cliextensions"
+            if (Test-Path $extRoot) { Remove-Item -Path $extRoot -Recurse -Force -ErrorAction SilentlyContinue }
+            az account get-access-token --resource-type ms-graph -o none 2>$null
+            if ($LASTEXITCODE -eq 0) {
+                Write-ColorOutput "Extension issue resolved." -Color "Green"
+            } else {
+                Write-ColorOutput "Extension purge failed to fix the problem." -Color "Yellow"
+            }
+        }
+        if ($LASTEXITCODE -ne 0) {
+            Write-ColorOutput "Requesting Microsoft Graph consent..." -Color "Yellow"
+            az connect --scope https://graph.microsoft.com/.default --allow-no-subscriptions
+            if ($LASTEXITCODE -ne 0) { throw "Failed to acquire Microsoft Graph token" }
         }
     }
 
@@ -197,20 +239,18 @@ try {
     $deploymentName = "bytebark-deployment-$(Get-Date -Format 'yyyyMMdd-HHmmss')"
     
     # Build parameters
-    $parameters = @{
-        environmentName = $Environment
-        location = $Location
-        resourcePrefix = $ResourcePrefix
-        adminEmail = $adminEmail
-    }
-
-    $parametersJson = $parameters | ConvertTo-Json -Compress
+    $parameterList = @(
+        "environmentName=$Environment",
+        "location=$Location",
+        "resourcePrefix=$ResourcePrefix",
+        "adminEmail=$adminEmail"
+    )
 
     # Execute deployment
     $deploymentResult = az deployment group create `
         --resource-group $resourceGroupName `
         --template-file "infrastructure/main.bicep" `
-        --parameters $parametersJson `
+        --parameters $parameterList `
         --name $deploymentName `
         --query "properties.outputs" `
         -o json
@@ -331,7 +371,8 @@ try {
     Write-ColorOutput "• Ensure you have the latest Azure CLI installed" -Color "White"
     Write-ColorOutput "• Verify you have Owner or Contributor permissions on the subscription" -Color "White"
     Write-ColorOutput "• Check that the selected region supports all required services" -Color "White"
-    Write-ColorOutput "• Try running 'az login --use-device-code' if authentication fails" -Color "White"
+    # updated troubleshooting hint
+    Write-ColorOutput "• Try running 'az connect --use-device-code' if authentication fails" -Color "White"
     
     exit 1
 }
