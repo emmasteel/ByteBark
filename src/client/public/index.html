@@ -151,6 +151,30 @@
             text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
         }
 
+        /* Checkbox styling */
+        .checkbox-label {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            font-size: 1rem;
+            color: #2d3748;
+            cursor: pointer;
+            margin-bottom: 0;
+        }
+
+        .checkbox-label input[type="checkbox"] {
+            margin-top: 3px;
+            transform: scale(1.2);
+        }
+
+        .checkbox-description {
+            display: block;
+            font-size: 0.875rem;
+            color: #718096;
+            margin-top: 4px;
+            font-weight: 400;
+        }
+
         @media (max-width: 768px) {
             .header {
                 padding: 30px 15px 15px;
@@ -239,6 +263,18 @@
                     />
                 </div>
 
+                <div class="form-group">
+                    <label class="checkbox-label">
+                        <input
+                            type="checkbox"
+                            id="saveToCosmosDb"
+                            name="saveToCosmosDb"
+                        />
+                        Save to Azure Cosmos DB
+                        <span class="checkbox-description">Store the generated data in your configured Cosmos DB for later use</span>
+                    </label>
+                </div>
+
                 <button type="submit" class="generate-button" id="generateBtn">
                     Generate Demo Data
                 </button>
@@ -304,6 +340,7 @@
         const form = document.getElementById('demoDataForm');
         const promptInput = document.getElementById('prompt');
         const countInput = document.getElementById('count');
+        const saveToCosmosDbCheckbox = document.getElementById('saveToCosmosDb');
         const generateBtn = document.getElementById('generateBtn');
         const loading = document.getElementById('loading');
         const errorMessage = document.getElementById('errorMessage');
@@ -347,12 +384,27 @@
             currentData = data;
             
             // Display metadata
-            metadata.innerHTML = `
+            let metadataHtml = `
                 <p><strong>Prompt:</strong> ${data.metadata.prompt}</p>
                 <p><strong>Count:</strong> ${data.metadata.count} items</p>
                 <p><strong>Generated:</strong> ${new Date(data.metadata.generatedAt).toLocaleString()}</p>
                 <p><strong>Model:</strong> ${data.metadata.model}</p>
             `;
+
+            // Add Cosmos DB information if data was saved
+            if (data.savedDatasetId) {
+                metadataHtml += `
+                    <p><strong>🐺 Cosmos DB:</strong> <span style="color: #22543d;">Saved successfully</span></p>
+                    <p><strong>Dataset ID:</strong> ${data.savedDatasetId}</p>
+                `;
+                if (data.cosmosDbDetails) {
+                    metadataHtml += `<p><strong>Database:</strong> ${data.cosmosDbDetails.databaseId}/${data.cosmosDbDetails.containerId}</p>`;
+                }
+            } else if (data.saveError) {
+                metadataHtml += `<p><strong>🐺 Cosmos DB:</strong> <span style="color: #e53e3e;">${data.saveError}</span></p>`;
+            }
+
+            metadata.innerHTML = metadataHtml;
 
             // Display JSON data by default
             updatePreview('json');
@@ -454,13 +506,13 @@
             resultSection.classList.remove('show');
         }
 
-        async function generateDemoData(prompt, count) {
+        async function generateDemoData(prompt, count, saveToCosmosDb = false) {
             const response = await fetch('/api/demo-data/generate', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json'
                 },
-                body: JSON.stringify({ prompt, count })
+                body: JSON.stringify({ prompt, count, saveToCosmosDb })
             });
 
             const data = await response.json();
@@ -477,6 +529,7 @@
 
             const prompt = promptInput.value.trim();
             const count = parseInt(countInput.value);
+            const saveToCosmosDb = saveToCosmosDbCheckbox.checked;
 
             if (!prompt) {
                 showError('Please enter a prompt');
@@ -491,7 +544,7 @@
             showLoading();
 
             try {
-                const result = await generateDemoData(prompt, count);
+                const result = await generateDemoData(prompt, count, saveToCosmosDb);
                 showResult(result);
             } catch (error) {
                 console.error('Error generating demo data:', error);
@@ -526,6 +579,7 @@
             radio.addEventListener('change', (e) => {
                 updatePreview(e.target.value);
             });
+        });
 
         // Check authentication status and update UI
         async function checkAuthStatus() {
@@ -588,7 +642,6 @@
         document.addEventListener('DOMContentLoaded', () => {
             checkHealth();
             checkAuthStatus();
-
         });
     </script>
 </body>
