@@ -108,6 +108,35 @@ try {
         throw "Azure CLI is not installed. Please install it from https://docs.microsoft.com/cli/azure/install-azure-cli"
     }
 
+    # --- new: validate Azure CLI extensions ---------------------------------
+    function Validate-AzExtensions {
+        Write-ColorOutput "Validating Azure CLI extensions..." -Color Yellow
+        try {
+            az extension list -o none 2>$null
+        } catch {
+            if ($_.Exception.Message -match "Access is denied") {
+                Write-ColorOutput "Detected inaccessible or corrupted Azure CLI extension cache." -Color Red
+                Write-ColorOutput "You can remove %USERPROFILE%\\.azure\\cliextensions and let Azure CLI reinstall them." -Color Yellow
+                $fix = Read-Host "Remove the extensions folder now? (y/N)"
+                if ($fix -match '^(y|Y)$') {
+                    $extPath = Join-Path $env:USERPROFILE ".azure\cliextensions"
+                    if (Test-Path $extPath) {
+                        Remove-Item $extPath -Recurse -Force
+                        Write-ColorOutput "Extension cache removed. Azure CLI will recreate it on demand." -Color Green
+                    }
+                } else {
+                    Write-ColorOutput "Aborting deployment due to extension permissions issue." -Color Red
+                    exit 1
+                }
+            } else {
+                throw
+            }
+        }
+    }
+
+    Validate-AzExtensions
+    # ------------------------------------------------------------------------
+
     # Enhanced Azure Authentication Function
     function Initialize-AzureAuthentication {
         Write-ColorOutput "Validating Azure authentication..." -Color "Yellow"
@@ -364,18 +393,19 @@ try {
     Write-ColorOutput "`n🎉 Deployment Completed Successfully!" -Color "Green"
     Write-ColorOutput "=====================================" -Color "Green"
     
+    # Success summary
     Write-ColorOutput "`nDeployed Resources:" -Color "Cyan"
-    Write-ColorOutput "• Web Application: $($outputs.webAppUrl.value)" -Color "White"
-    Write-ColorOutput "• Resource Group: $resourceGroupName" -Color "White"
-    Write-ColorOutput "• Cosmos DB: $($outputs.cosmosDbAccountName.value)" -Color "White"
-    Write-ColorOutput "• OpenAI Service: $($outputs.openAiServiceName.value)" -Color "White"
-    Write-ColorOutput "• Key Vault: $($outputs.keyVaultName.value)" -Color "White"
-    Write-ColorOutput "• App Config: $($outputs.appConfigName.value)" -Color "White"
-    
+    Write-ColorOutput '- Web Application: {0}' -f $outputs.webAppUrl.value -Color White
+    Write-ColorOutput '- Resource Group: {0}'  -f $resourceGroupName      -Color White
+    Write-ColorOutput '- Cosmos DB: {0}'       -f $outputs.cosmosDbAccountName.value -Color White
+    Write-ColorOutput '- OpenAI Service: {0}'  -f $outputs.openAiServiceName.value   -Color White
+    Write-ColorOutput '- Key Vault: {0}'       -f $outputs.keyVaultName.value        -Color White
+    Write-ColorOutput '- App Config: {0}'      -f $outputs.appConfigName.value       -Color White
+
     Write-ColorOutput "`nAzure AD Configuration:" -Color "Cyan"
-    Write-ColorOutput "• App Registration ID: $appId" -Color "White"
-    Write-ColorOutput "• Tenant ID: $tenantId" -Color "White"
-    Write-ColorOutput "• Redirect URI: $redirectUri" -Color "White"
+    Write-ColorOutput '- App Registration ID: {0}' -f $appId    -Color White
+    Write-ColorOutput '- Tenant ID: {0}'          -f $tenantId -Color White
+    Write-ColorOutput '- Redirect URI: {0}'       -f $redirectUri -Color White
 
     Write-ColorOutput "`n📝 Next Steps:" -Color "Yellow"
     Write-ColorOutput "1. Visit your application: $($outputs.webAppUrl.value)" -Color "White"
@@ -394,14 +424,14 @@ try {
         Write-ColorOutput $_.ScriptStackTrace -Color "Yellow"
     }
     
-    Write-ColorOutput "`n💡 Troubleshooting Tips:" -Color "Yellow"
-    Write-ColorOutput "• Ensure you have the latest Azure CLI installed" -Color "White"
-    Write-ColorOutput "• Verify you have Owner or Contributor permissions on the subscription" -Color "White"
-    Write-ColorOutput "• Check that the selected region supports all required services" -Color "White"
-    Write-ColorOutput "• For authentication issues, try 'az login --use-device-code'" -Color "White"
-    Write-ColorOutput "• If Azure CLI extensions are corrupted, run as Administrator and delete:" -Color "White"
-    Write-ColorOutput "  %USERPROFILE%\.azure\cliextensions" -Color "White"
-    Write-ColorOutput "• Restart PowerShell/Command Prompt after Azure CLI issues" -Color "White"
+    # Troubleshooting section
+    Write-ColorOutput "`nTroubleshooting Tips:" -Color Yellow
+    Write-ColorOutput '- Ensure you have the latest Azure CLI installed'                     -Color White
+    Write-ColorOutput '- Verify you have Owner or Contributor permissions on the subscription' -Color White
+    Write-ColorOutput '- Check that the selected region supports all required services'      -Color White
+    Write-ColorOutput '- For authentication issues, run: az login --use-device-code'         -Color White
+    Write-ColorOutput '- If Azure CLI extensions are corrupted, delete %USERPROFILE%\.azure\cliextensions' -Color White
+    Write-ColorOutput '- Restart PowerShell or Command Prompt after fixing Azure CLI issues' -Color White
     
     exit 1
 }
