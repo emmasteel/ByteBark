@@ -57,7 +57,7 @@
         </div>
 
         <div class="loading" id="loading">
-            🔄 Generating your data...
+<!--            🔄 Generating your data...  -->
         </div>
 
         <div class="error-message" id="errorMessage">
@@ -191,7 +191,7 @@
             // Show save status if data was already saved
             if (data.savedDatasetId) {
                 metadataHtml += `
-                    <p><strong>🐺 Cosmos DB:</strong> <span style="color: #22543d;">Saved successfully</span></p>
+                    <p><strong>Cosmos DB:</strong> Saved successfully</p>
                     <p><strong>Dataset ID:</strong> ${data.savedDatasetId}</p>
                 `;
                 if (data.cosmosDbDetails) {

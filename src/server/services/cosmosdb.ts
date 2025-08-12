@@ -1,4 +1,5 @@
 import { CosmosClient, Database, Container } from '@azure/cosmos';
+import { randomUUID } from 'crypto';          // ← add
 
 export interface SavedDataset {
   id: string;
@@ -29,6 +30,28 @@ export class CosmosDbService {
   private databaseId: string;
   private containerId: string;
 
+  /**
+   * Make sure the database and container really exist.
+   * Called lazily before every DB operation.
+   */
+  private async ensureContainer(): Promise<void> {
+    if (!this.client) {
+      // Cosmos DB not configured – nothing to do
+      return;
+    }
+
+    // Create-if-missing (idempotent)
+    const { database } = await this.client.databases.createIfNotExists({ id: this.databaseId });
+
+    const { container } = await database.containers.createIfNotExists({
+      id: this.containerId,
+      partitionKey: { paths: ['/partitionKey'] }   // Hash is implicit
+    });
+
+    this.database  = database;
+    this.container = container;
+  }
+
   constructor() {
     this.endpoint = process.env.COSMOS_DB_ENDPOINT || '';
     const key = process.env.COSMOS_DB_KEY || '';
@@ -58,15 +81,16 @@ export class CosmosDbService {
   }
 
   async saveDataset(data: any[], metadata: any): Promise<string> {
-    if (!this.isConfigured || !this.container) {
+    if (!this.isConfigured) {
       throw new Error('Cosmos DB is not configured. Please check your environment variables.');
     }
 
+    await this.ensureContainer();   // guarantees DB & container
+
     try {
-      // Generate a unique ID for the dataset
-      const datasetId = `dataset_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
-      
-      // Create the dataset document
+      const datasetId = `dataset_${Date.now()}_${randomUUID().slice(0, 8)}`; // 8-char uuid fragment
+      const partitionKey = this.formatPartitionKey(metadata.prompt);
+
       const dataset: SavedDataset = {
         id: datasetId,
         data,
@@ -74,15 +98,14 @@ export class CosmosDbService {
           ...metadata,
           savedAt: new Date().toISOString()
         },
-        partitionKey: this.formatPartitionKey(metadata.prompt)
+        partitionKey
       };
 
-      // Save to Cosmos DB
-      const { resource } = await this.container.items.create(dataset);
-      
-      if (!resource) {
-        throw new Error('Failed to save dataset to Cosmos DB');
+      if (!this.container) {
+        throw new Error('Cosmos DB container is not initialized.');
       }
+      const { resource } = await this.container.items.create(dataset);
+      if (!resource) throw new Error('Failed to save dataset to Cosmos DB');
 
       console.log(`📊 Dataset saved successfully with ID: ${datasetId}`);
       return datasetId;
@@ -93,26 +116,32 @@ export class CosmosDbService {
   }
 
   async getDataset(datasetId: string): Promise<SavedDataset | null> {
-    if (!this.isConfigured || !this.container) {
+    if (!this.isConfigured) {
       throw new Error('Cosmos DB is not configured. Please check your environment variables.');
     }
 
+    await this.ensureContainer();
+
     try {
+      // Use correct partition key when reading
+      if (!this.container) {
+        throw new Error('Cosmos DB container is not initialized.');
+      }
       const { resource } = await this.container.item(datasetId, datasetId).read<SavedDataset>();
       return resource || null;
     } catch (error) {
-      if (error instanceof Error && error.message.includes('NotFound')) {
-        return null;
-      }
+      if (error instanceof Error && error.message.includes('NotFound')) return null;
       console.error('Error retrieving dataset from Cosmos DB:', error);
       throw new Error(`Failed to retrieve dataset: ${error instanceof Error ? error.message : 'Unknown error'}`);
     }
   }
 
   async listDatasets(limit: number = 50): Promise<SavedDataset[]> {
-    if (!this.isConfigured || !this.container) {
+    if (!this.isConfigured) {
       throw new Error('Cosmos DB is not configured. Please check your environment variables.');
     }
+
+    await this.ensureContainer();
 
     try {
       const querySpec = {
@@ -122,6 +151,9 @@ export class CosmosDbService {
         ]
       };
 
+      if (!this.container) {
+        throw new Error('Cosmos DB container is not initialized.');
+      }
       const { resources } = await this.container.items.query<SavedDataset>(querySpec).fetchAll();
       return resources;
     } catch (error) {
