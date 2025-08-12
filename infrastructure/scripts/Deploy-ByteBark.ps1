@@ -108,29 +108,53 @@ try {
         throw "Azure CLI is not installed. Please install it from https://docs.microsoft.com/cli/azure/install-azure-cli"
     }
 
-    # --- new: validate Azure CLI extensions ---------------------------------
+    # --- validate Azure CLI extensions ---------------------------------
     function Validate-AzExtensions {
         Write-ColorOutput "Validating Azure CLI extensions..." -Color Yellow
-        try {
-            az extension list -o none 2>$null
-        } catch {
-            if ($_.Exception.Message -match "Access is denied") {
+        
+        # Capture both stdout and stderr from az extension list
+        $tempErrorFile = [System.IO.Path]::GetTempFileName()
+        $result = Start-Process -FilePath "az" -ArgumentList "extension", "list", "-o", "none" -Wait -PassThru -RedirectStandardError $tempErrorFile -NoNewWindow
+        
+        if ($result.ExitCode -ne 0) {
+            $errorContent = Get-Content $tempErrorFile -Raw -ErrorAction SilentlyContinue
+            Remove-Item $tempErrorFile -Force -ErrorAction SilentlyContinue
+            
+            if ($errorContent -match "Access is denied|PermissionError") {
                 Write-ColorOutput "Detected inaccessible or corrupted Azure CLI extension cache." -Color Red
-                Write-ColorOutput "You can remove %USERPROFILE%\\.azure\\cliextensions and let Azure CLI reinstall them." -Color Yellow
+                Write-ColorOutput "This commonly occurs when Azure CLI extensions have permission issues." -Color Yellow
+                Write-ColorOutput "You can remove the extensions folder and let Azure CLI reinstall them." -Color Yellow
                 $fix = Read-Host "Remove the extensions folder now? (y/N)"
                 if ($fix -match '^(y|Y)$') {
                     $extPath = Join-Path $env:USERPROFILE ".azure\cliextensions"
                     if (Test-Path $extPath) {
-                        Remove-Item $extPath -Recurse -Force
-                        Write-ColorOutput "Extension cache removed. Azure CLI will recreate it on demand." -Color Green
+                        try {
+                            Remove-Item $extPath -Recurse -Force
+                            Write-ColorOutput "Extension cache removed. Azure CLI will recreate it on demand." -Color Green
+                        } catch {
+                            Write-ColorOutput "Could not remove extension cache automatically. Please manually delete:" -Color Yellow
+                            Write-ColorOutput "$extPath" -Color Yellow
+                            Write-ColorOutput "Then restart this script." -Color Yellow
+                            exit 1
+                        }
+                    } else {
+                        Write-ColorOutput "Extension cache directory not found. Continuing with deployment." -Color Green
                     }
                 } else {
-                    Write-ColorOutput "Aborting deployment due to extension permissions issue." -Color Red
+                    Write-ColorOutput "Deployment cancelled. To fix manually:" -Color Yellow
+                    Write-ColorOutput "1. Close all command prompts and PowerShell windows" -Color Yellow
+                    Write-ColorOutput "2. Delete: $env:USERPROFILE\\.azure\\cliextensions" -Color Yellow
+                    Write-ColorOutput "3. Restart this script" -Color Yellow
                     exit 1
                 }
             } else {
-                throw
+                Write-ColorOutput "Azure CLI extension validation failed with unexpected error:" -Color Red
+                Write-ColorOutput $errorContent -Color Red
+                Write-ColorOutput "Continuing with deployment..." -Color Yellow
             }
+        } else {
+            Remove-Item $tempErrorFile -Force -ErrorAction SilentlyContinue
+            Write-ColorOutput "Azure CLI extensions validated successfully." -Color Green
         }
     }
 
