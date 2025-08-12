@@ -123,6 +123,59 @@ if ! command_exists jq; then
     echo "Consider installing jq for better JSON processing."
 fi
 
+# Validate Azure CLI extensions
+validate_azure_extensions() {
+    print_message "$YELLOW" "Validating Azure CLI extensions..."
+    
+    # Create a temporary file to capture stderr
+    temp_error_file=$(mktemp)
+    
+    # Run az extension list and capture exit code
+    if ! az extension list -o none 2>"$temp_error_file"; then
+        error_content=$(cat "$temp_error_file" 2>/dev/null || echo "")
+        rm -f "$temp_error_file"
+        
+        if [[ "$error_content" == *"Access is denied"* ]] || [[ "$error_content" == *"PermissionError"* ]]; then
+            print_message "$RED" "Detected inaccessible or corrupted Azure CLI extension cache."
+            print_message "$YELLOW" "This commonly occurs when Azure CLI extensions have permission issues."
+            print_message "$YELLOW" "You can remove the extensions folder and let Azure CLI reinstall them."
+            
+            echo -n "Remove the extensions folder now? (y/N): "
+            read -r fix_extensions
+            
+            if [[ "$fix_extensions" =~ ^[Yy]$ ]]; then
+                ext_path="$HOME/.azure/cliextensions"
+                if [ -d "$ext_path" ]; then
+                    if rm -rf "$ext_path"; then
+                        print_message "$GREEN" "Extension cache removed. Azure CLI will recreate it on demand."
+                    else
+                        print_message "$YELLOW" "Could not remove extension cache automatically. Please manually delete:"
+                        print_message "$YELLOW" "$ext_path"
+                        print_message "$YELLOW" "Then restart this script."
+                        exit 1
+                    fi
+                else
+                    print_message "$GREEN" "Extension cache directory not found. Continuing with deployment."
+                fi
+            else
+                print_message "$YELLOW" "Deployment cancelled. To fix manually:"
+                print_message "$YELLOW" "1. Delete: ~/.azure/cliextensions"
+                print_message "$YELLOW" "2. Restart this script"
+                exit 1
+            fi
+        else
+            print_message "$RED" "Azure CLI extension validation failed with unexpected error:"
+            print_message "$RED" "$error_content"
+            print_message "$YELLOW" "Continuing with deployment..."
+        fi
+    else
+        rm -f "$temp_error_file"
+        print_message "$GREEN" "Azure CLI extensions validated successfully."
+    fi
+}
+
+validate_azure_extensions
+
 # Enhanced Azure Authentication
 authenticate_azure() {
     print_message "$YELLOW" "Validating Azure authentication..."
