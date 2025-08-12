@@ -332,7 +332,12 @@
 
             } catch (error) {
                 console.error('Error saving to Cosmos DB:', error);
-                showError(`Failed to save to Cosmos DB: ${error.message}`);
+                
+                // Update current data with error information instead of calling showError()
+                currentData.saveError = `Failed to save to Cosmos DB: ${error.message}`;
+                
+                // Refresh the display to show both data and error
+                showResult(currentData);
                 
                 // Re-enable the button on error
                 saveToCosmosBtn.disabled = false;
