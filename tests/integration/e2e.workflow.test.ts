@@ -305,7 +305,7 @@ describe('ByteBark Core User Workflows - End-to-End', () => {
 
       await request(app)
         .post('/api/demo-data/generate')
-        .send({ prompt: 'Test', count: 101 })
+        .send({ prompt: 'Test', count: 10001 })
         .expect(400);
 
       // Valid boundary values should work
@@ -321,7 +321,7 @@ describe('ByteBark Core User Workflows - End-to-End', () => {
 
       await request(app)
         .post('/api/demo-data/generate')
-        .send({ prompt: 'Test', count: 100 })
+        .send({ prompt: 'Test', count: 10000 })
         .expect(200);
     });
   });
