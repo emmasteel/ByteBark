@@ -96,7 +96,7 @@ describe('Demo Data API Routes', () => {
         .expect(400);
 
       expect(response.body.error).toBe('Validation Error');
-      expect(response.body.message).toContain('Count is required and must be a number between 1 and 100');
+      expect(response.body.message).toContain('Count is required and must be a number between 1 and 10,000');
     });
 
     it('should return 400 for count over limit', async () => {
@@ -104,12 +104,12 @@ describe('Demo Data API Routes', () => {
         .post('/api/demo-data/generate')
         .send({
           prompt: 'Generate data',
-          count: 101
+          count: 10001
         })
         .expect(400);
 
       expect(response.body.error).toBe('Validation Error');
-      expect(response.body.message).toContain('Count is required and must be a number between 1 and 100');
+      expect(response.body.message).toContain('Count is required and must be a number between 1 and 10,000');
     });
 
     it('should handle service errors gracefully', async () => {

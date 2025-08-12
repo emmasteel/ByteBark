@@ -15,8 +15,44 @@
     </div>
 
     <div class="container">
+        <!-- Dataset Management Section -->
+        <div class="dataset-management-section" id="datasetManagementSection">
+            <h2>🗃️ Load Saved Data</h2>
+            <p class="description">
+                Load and work with previously saved datasets from your Cosmos DB.
+            </p>
+            
+            <div class="dataset-controls">
+                <button class="load-datasets-button" id="loadDatasetsBtn">
+                    📋 View Saved Datasets
+                </button>
+                <div class="dataset-selector-wrapper" id="datasetSelectorWrapper">
+                    <div class="dataset-search">
+                        <input type="text" id="datasetSearch" placeholder="Search datasets..." />
+                        <span class="dataset-count" id="datasetCount"></span>
+                    </div>
+                    <div class="dataset-list" id="datasetList">
+                        <!-- Dataset list will be populated here -->
+                    </div>
+                    <div class="dataset-pagination" id="datasetPagination">
+                        <!-- Pagination controls will be added here -->
+                    </div>
+                </div>
+            </div>
+            
+            <div class="dataset-error-message" id="datasetErrorMessage">
+                <h4>❌ Error</h4>
+                <p id="datasetErrorText"></p>
+            </div>
+        </div>
+
+        <div class="section-divider">
+            <span>OR</span>
+        </div>
+
         <div class="generator-form">
 <!--            <h2>🐺 Demo Data Generator</h2>-->
+            <h2>🧬 Generate New Data</h2>
             <p class="description">
                 Generate realistic demo data using AI. Describe what kind of data you need and how many items you'd like.
             </p>
@@ -137,8 +173,24 @@
         const exportErrorMessage = document.getElementById('exportErrorMessage');
         const exportErrorText = document.getElementById('exportErrorText');
 
+        // Dataset management elements
+        const loadDatasetsBtn = document.getElementById('loadDatasetsBtn');
+        const datasetSelectorWrapper = document.getElementById('datasetSelectorWrapper');
+        const datasetSearch = document.getElementById('datasetSearch');
+        const datasetCount = document.getElementById('datasetCount');
+        const datasetList = document.getElementById('datasetList');
+        const datasetErrorMessage = document.getElementById('datasetErrorMessage');
+        const datasetErrorText = document.getElementById('datasetErrorText');
+
         // Store current data for export
         let currentData = null;
+        
+        // Dataset management state
+        let allDatasets = [];
+        let filteredDatasets = [];
+        let selectedDataset = null;
+        let currentPage = 1;
+        const datasetsPerPage = 10;
 
         function showLoading() {
             loading.classList.add('show');
@@ -323,6 +375,187 @@
             resultSection.classList.remove('show');
         }
 
+        // Dataset management functions
+        function showDatasetError(message) {
+            datasetErrorText.textContent = message;
+            datasetErrorMessage.classList.add('show');
+        }
+
+        function hideDatasetError() {
+            datasetErrorMessage.classList.remove('show');
+        }
+
+        async function loadDatasets() {
+            hideDatasetError();
+            
+            // Update button state
+            loadDatasetsBtn.disabled = true;
+            loadDatasetsBtn.textContent = 'Loading...';
+            
+            try {
+                const response = await fetch('/api/demo-data/datasets?limit=100');
+                const data = await response.json();
+                
+                if (!response.ok) {
+                    throw new Error(data.message || `HTTP error! status: ${response.status}`);
+                }
+                
+                allDatasets = data.datasets || [];
+                filteredDatasets = [...allDatasets];
+                selectedDataset = null;
+                currentPage = 1;
+                
+                // Show the selector and render the list
+                datasetSelectorWrapper.classList.add('show');
+                renderDatasetList();
+                
+            } catch (error) {
+                console.error('Error loading datasets:', error);
+                showDatasetError(`Failed to load datasets: ${error.message}`);
+            } finally {
+                // Reset button state
+                loadDatasetsBtn.disabled = false;
+                loadDatasetsBtn.textContent = '📋 View Saved Datasets';
+            }
+        }
+
+        function filterDatasets(searchTerm) {
+            if (!searchTerm.trim()) {
+                filteredDatasets = [...allDatasets];
+            } else {
+                const term = searchTerm.toLowerCase();
+                filteredDatasets = allDatasets.filter(dataset => 
+                    dataset.metadata.prompt.toLowerCase().includes(term) ||
+                    dataset.id.toLowerCase().includes(term) ||
+                    dataset.metadata.model.toLowerCase().includes(term)
+                );
+            }
+            currentPage = 1;
+            renderDatasetList();
+        }
+
+        function renderDatasetList() {
+            const startIndex = (currentPage - 1) * datasetsPerPage;
+            const endIndex = startIndex + datasetsPerPage;
+            const pageDatasets = filteredDatasets.slice(startIndex, endIndex);
+            
+            // Update count
+            datasetCount.textContent = `${filteredDatasets.length} dataset(s)`;
+            
+            if (filteredDatasets.length === 0) {
+                datasetList.innerHTML = `
+                    <div class="dataset-list empty">
+                        <div class="empty-icon">📭</div>
+                        <div>No datasets found</div>
+                    </div>
+                `;
+                return;
+            }
+            
+            // Render dataset items
+            datasetList.innerHTML = pageDatasets.map(dataset => {
+                const isSelected = selectedDataset && selectedDataset.id === dataset.id;
+                const savedDate = new Date(dataset.metadata.savedAt).toLocaleDateString();
+                const truncatedPrompt = dataset.metadata.prompt.length > 60 
+                    ? dataset.metadata.prompt.substring(0, 60) + '...'
+                    : dataset.metadata.prompt;
+                
+                return `
+                    <div class="dataset-item ${isSelected ? 'selected' : ''}" data-dataset-id="${dataset.id}">
+                        <div class="dataset-item-header">
+                            <div class="dataset-item-title">${truncatedPrompt}</div>
+                            <div class="dataset-item-date">${savedDate}</div>
+                        </div>
+                        <div class="dataset-item-meta">
+                            <div class="dataset-item-count">${dataset.dataCount} items</div>
+                            <div class="dataset-item-model">${dataset.metadata.model}</div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            
+            // Add click handlers
+            datasetList.querySelectorAll('.dataset-item').forEach(item => {
+                item.addEventListener('click', () => {
+                    const datasetId = item.dataset.datasetId;
+                    selectDataset(datasetId);
+                });
+            });
+            
+            // Render pagination
+            renderPagination();
+        }
+
+        function renderPagination() {
+            const totalPages = Math.ceil(filteredDatasets.length / datasetsPerPage);
+            const pagination = document.getElementById('datasetPagination');
+            
+            if (totalPages <= 1) {
+                pagination.style.display = 'none';
+                return;
+            }
+            
+            pagination.style.display = 'flex';
+            
+            const startItem = (currentPage - 1) * datasetsPerPage + 1;
+            const endItem = Math.min(currentPage * datasetsPerPage, filteredDatasets.length);
+            
+            pagination.innerHTML = `
+                <div class="dataset-pagination-info">
+                    ${startItem}-${endItem} of ${filteredDatasets.length}
+                </div>
+                <div class="dataset-pagination-buttons">
+                    <button class="dataset-pagination-button" ${currentPage === 1 ? 'disabled' : ''} onclick="changePage(${currentPage - 1})">
+                        Previous
+                    </button>
+                    <button class="dataset-pagination-button" ${currentPage === totalPages ? 'disabled' : ''} onclick="changePage(${currentPage + 1})">
+                        Next
+                    </button>
+                </div>
+            `;
+        }
+
+        function changePage(newPage) {
+            currentPage = newPage;
+            renderDatasetList();
+        }
+
+        async function selectDataset(datasetId) {
+            hideDatasetError();
+            
+            try {
+                const response = await fetch(`/api/demo-data/datasets/${datasetId}`);
+                const data = await response.json();
+                
+                if (!response.ok) {
+                    throw new Error(data.message || `HTTP error! status: ${response.status}`);
+                }
+                
+                selectedDataset = data.dataset;
+                
+                // Convert to the same format as generated data for consistency
+                const loadedData = {
+                    data: selectedDataset.data,
+                    metadata: selectedDataset.metadata,
+                    savedDatasetId: selectedDataset.id,
+                    cosmosDbDetails: data.cosmosDbDetails
+                };
+                
+                // Show the loaded data in the result section
+                showResult(loadedData);
+                
+                // Update the UI to show selection
+                renderDatasetList();
+                
+                // Scroll to the result section
+                resultSection.scrollIntoView({ behavior: 'smooth' });
+                
+            } catch (error) {
+                console.error('Error loading dataset:', error);
+                showDatasetError(`Failed to load dataset: ${error.message}`);
+            }
+        }
+
         async function saveToCosmosDb() {
             if (!currentData) {
                 showExportError('No data to save');
@@ -478,6 +711,16 @@
                 updatePreview(e.target.value);
             });
         });
+
+        // Dataset management event listeners
+        loadDatasetsBtn.addEventListener('click', loadDatasets);
+        
+        datasetSearch.addEventListener('input', (e) => {
+            filterDatasets(e.target.value);
+        });
+
+        // Make changePage function available globally for pagination buttons
+        window.changePage = changePage;
 
         // Check authentication status and update UI
         async function checkAuthStatus() {
