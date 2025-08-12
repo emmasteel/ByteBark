@@ -1,6 +1,6 @@
+import 'dotenv/config';
 import express from 'express';
 import cors from 'cors';
-import dotenv from 'dotenv';
 import path from 'path';
 import session from 'express-session';
 import { demoDataRouter } from './routes/demoData';
@@ -8,9 +8,6 @@ import { authRouter } from './routes/auth';
 import { requireAuth, addAuthContext, AuthenticatedRequest } from './middleware/auth';
 import { authConfig, isAuthConfigured } from './config/auth';
 import './types/session'; // Import session type extensions
-
-// Load environment variables
-dotenv.config();
 
 const app = express();
 const port = process.env.PORT || 3001;

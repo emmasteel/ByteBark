@@ -14,3 +14,190 @@ body {
     display: flex;
     flex-direction: column;
 }
+
+.result-section {
+            background: #f0fff4;
+            border: 1px solid #c6f6d5;
+            border-radius: 8px;
+            padding: 25px;
+            margin-top: 30px;
+            display: none;
+        }
+
+        .result-section.show {
+            display: block;
+        }
+
+        .result-section h3 {
+            color: #22543d;
+            font-size: 1.3rem;
+            margin-bottom: 20px;
+        }
+
+        .export-options {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            border-left: 4px solid #48bb78;
+        }
+
+        .export-options h4 {
+            color: #22543d;
+            font-size: 1.1rem;
+            margin-bottom: 15px;
+        }
+
+        .format-selection {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .format-option {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .format-option input[type="radio"] {
+            margin-right: 5px;
+        }
+
+        .format-option label {
+            font-size: 0.9rem;
+            color: #2d3748;
+            cursor: pointer;
+            font-weight: 500;
+        }
+
+        .export-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .export-button {
+            padding: 10px 16px;
+            background: linear-gradient(135deg, #48bb78 0%, #38a169 100%);
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .export-button:hover:not(:disabled) {
+            background: linear-gradient(135deg, #38a169 0%, #2f855a 100%);
+            transform: translateY(-1px);
+            box-shadow: 0 2px 8px rgba(72, 187, 120, 0.3);
+        }
+
+        .export-button:disabled {
+            background: #cbd5e0;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .export-button.active {
+            background: linear-gradient(135deg, #3182ce 0%, #2c5282 100%);
+        }
+
+        .metadata {
+            background: white;
+            padding: 15px;
+            border-radius: 6px;
+            margin-bottom: 20px;
+            border-left: 4px solid #48bb78;
+        }
+
+        .metadata p {
+            margin: 5px 0;
+            color: #2d3748;
+        }
+
+        .metadata strong {
+            color: #22543d;
+        }
+
+        .data-output h4 {
+            color: #22543d;
+            font-size: 1.1rem;
+            margin-bottom: 15px;
+        }
+
+        .json-output {
+            background: #1a202c;
+            color: #e2e8f0;
+            padding: 20px;
+            border-radius: 8px;
+            overflow-x: auto;
+            font-family: 'Monaco', 'Consolas', monospace;
+            font-size: 0.9rem;
+            line-height: 1.5;
+            max-height: 500px;
+            overflow-y: auto;
+            border: 1px solid #4a5568;
+            white-space: pre-wrap;
+        }
+
+        .footer {
+            text-align: center;
+            padding: 30px 20px;
+            color: rgba(255, 255, 255, 0.8);
+            font-size: 0.9rem;
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+        }
+
+        @media (max-width: 768px) {
+            .header {
+                padding: 30px 15px 15px;
+            }
+
+            .header h1 {
+                font-size: 2.5rem;
+            }
+
+            .header p {
+                font-size: 1.1rem;
+            }
+
+            .container {
+                padding: 15px;
+            }
+
+            .generator-form {
+                padding: 20px;
+            }
+
+            .generator-form h2 {
+                font-size: 1.7rem;
+            }
+
+            .generate-button {
+                font-size: 1rem;
+                padding: 12px 16px;
+            }
+
+            .format-selection {
+                flex-direction: column;
+                gap: 10px;
+            }
+
+            .export-buttons {
+                flex-direction: column;
+            }
+
+            .export-button {
+                width: 100%;
+                justify-content: center;
+            }
+        }

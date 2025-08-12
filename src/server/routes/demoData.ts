@@ -1,10 +1,7 @@
 import { Router, Request, Response } from 'express';
 import { OpenAIService, DemoDataRequest } from '../services/openai';
-
 import { FormatConverter, ExportFormat } from '../services/formatConverter';
-
 import { CosmosDbService } from '../services/cosmosdb';
-
 
 export const demoDataRouter = Router();
 const openAIService = new OpenAIService();
@@ -124,28 +121,20 @@ demoDataRouter.get('/health', (req: Request, res: Response) => {
   }
 });
 
-
 // POST /api/demo-data/export
 demoDataRouter.post('/export', async (req: Request, res: Response) => {
   try {
-    const { data, metadata, format }: { data: any[], metadata: any, format: ExportFormat } = req.body;
+    const { data, metadata, format } = req.body as {
+      data: any[];
+      metadata: any;
+      format: ExportFormat;
+    };
 
     // Validation
-    if (!data || !Array.isArray(data)) {
+    if (!Array.isArray(data)) {
       return res.status(400).json({
         error: 'Validation Error',
         message: 'Data is required and must be an array'
-
-// POST /api/demo-data/save
-demoDataRouter.post('/save', async (req: Request, res: Response) => {
-  try {
-    const { data, metadata } = req.body;
-
-    if (!data || !Array.isArray(data) || data.length === 0) {
-      return res.status(400).json({
-        error: 'Validation Error',
-        message: 'Data is required and must be a non-empty array'
-
       });
     }
 
@@ -155,7 +144,6 @@ demoDataRouter.post('/save', async (req: Request, res: Response) => {
         message: 'Metadata is required and must be an object'
       });
     }
-
 
     const validFormats: ExportFormat[] = ['json', 'csv', 'xml', 'fixed-width'];
     if (!format || !validFormats.includes(format)) {
@@ -184,6 +172,28 @@ demoDataRouter.post('/save', async (req: Request, res: Response) => {
     res.status(500).json({
       error: 'Internal Server Error',
       message: 'Failed to export data. Please try again.'
+    });
+  }
+});
+
+// POST /api/demo-data/save
+demoDataRouter.post('/save', async (req: Request, res: Response) => {
+  try {
+    const { data, metadata } = req.body;
+
+    if (!Array.isArray(data) || data.length === 0) {
+      return res.status(400).json({
+        error: 'Validation Error',
+        message: 'Data is required and must be a non-empty array'
+      });
+    }
+
+    if (!metadata || typeof metadata !== 'object') {
+      return res.status(400).json({
+        error: 'Validation Error',
+        message: 'Metadata is required and must be an object'
+      });
+    }
 
     if (!cosmosDbService.isConfiguredProperly()) {
       return res.status(503).json({
@@ -287,7 +297,6 @@ demoDataRouter.get('/datasets/:id', async (req: Request, res: Response) => {
     res.status(500).json({
       error: 'Internal Server Error',
       message: 'Failed to retrieve dataset. Please try again.'
-
     });
   }
 });
