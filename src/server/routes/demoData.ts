@@ -181,7 +181,11 @@ demoDataRouter.post('/save', async (req: Request, res: Response) => {
   try {
     const { data, metadata } = req.body;
 
+
     if (!Array.isArray(data) || data.length === 0) {
+
+    if (!data || !Array.isArray(data) || data.length === 0) {
+
       return res.status(400).json({
         error: 'Validation Error',
         message: 'Data is required and must be a non-empty array'
