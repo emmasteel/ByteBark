@@ -20,10 +20,10 @@ demoDataRouter.post('/generate', async (req: Request, res: Response) => {
       });
     }
 
-    if (!count || typeof count !== 'number' || count < 1 || count > 100) {
+    if (!count || typeof count !== 'number' || count < 1 || count > 10000) {
       return res.status(400).json({
         error: 'Validation Error',
-        message: 'Count is required and must be a number between 1 and 100'
+        message: 'Count is required and must be a number between 1 and 10,000'
       });
     }
 
