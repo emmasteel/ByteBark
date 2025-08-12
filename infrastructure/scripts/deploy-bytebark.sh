@@ -123,17 +123,72 @@ if ! command_exists jq; then
     echo "Consider installing jq for better JSON processing."
 fi
 
-# Check Azure authentication
-if [ "$SKIP_LOGIN" = false ]; then
-    print_message "$YELLOW" "Checking Azure authentication..."
+# Enhanced Azure Authentication
+authenticate_azure() {
+    print_message "$YELLOW" "Validating Azure authentication..."
     
+    # Check if Azure CLI is authenticated
     if ! az account show >/dev/null 2>&1; then
-        print_message "$YELLOW" "Please log in to Azure..."
-        az login
+        print_message "$YELLOW" "Not authenticated. Initiating Azure login..."
+        if ! az login --use-device-code; then
+            print_message "$RED" "Azure login failed. Please try again."
+            exit 1
+        fi
+        print_message "$GREEN" "Azure login successful!"
     else
-        CURRENT_USER=$(az account show --query "user.name" -o tsv)
-        print_message "$GREEN" "Already logged in as: $CURRENT_USER"
+        CURRENT_USER=$(az account show --query "user.name" -o tsv 2>/dev/null)
+        SUBSCRIPTION_NAME=$(az account show --query "name" -o tsv 2>/dev/null)
+        print_message "$GREEN" "Already authenticated as: $CURRENT_USER"
+        print_message "$GREEN" "Using subscription: $SUBSCRIPTION_NAME"
     fi
+    
+    # Validate token hasn't expired by making a test call
+    print_message "$YELLOW" "Validating authentication token..."
+    if ! az account list-locations >/dev/null 2>&1; then
+        print_message "$YELLOW" "Authentication token expired. Re-authenticating..."
+        if ! az login --use-device-code; then
+            print_message "$RED" "Re-authentication failed. Please try again."
+            exit 1
+        fi
+        print_message "$GREEN" "Re-authentication successful!"
+    fi
+    
+    # Ensure Microsoft Graph access for Azure AD operations
+    print_message "$YELLOW" "Ensuring Microsoft Graph permissions..."
+    if ! az account get-access-token --resource-type ms-graph >/dev/null 2>&1; then
+        print_message "$YELLOW" "Microsoft Graph permissions required. Requesting consent..."
+        if ! az login --scope https://graph.microsoft.com/.default --allow-no-subscriptions; then
+            print_message "$RED" "Failed to acquire Microsoft Graph permissions."
+            print_message "$YELLOW" "This is required for Azure AD app registration operations."
+            exit 1
+        fi
+        print_message "$GREEN" "Microsoft Graph permissions acquired!"
+    fi
+    
+    # Validate user has required permissions
+    print_message "$YELLOW" "Validating deployment permissions..."
+    CURRENT_SUBSCRIPTION=$(az account show --query "id" -o tsv)
+    USER_ROLES=$(az role assignment list --assignee "$(az account show --query "user.name" -o tsv)" --scope "/subscriptions/$CURRENT_SUBSCRIPTION" --query "[].roleDefinitionName" -o tsv 2>/dev/null || echo "")
+    
+    if [[ "$USER_ROLES" == *"Owner"* ]] || [[ "$USER_ROLES" == *"Contributor"* ]]; then
+        print_message "$GREEN" "Sufficient permissions detected for deployment."
+    else
+        print_message "$YELLOW" "Warning: Could not verify Owner/Contributor permissions."
+        print_message "$YELLOW" "You may encounter permission errors during deployment."
+        echo -n "Do you want to continue anyway? (y/N): "
+        read -r CONTINUE
+        if [[ ! "$CONTINUE" =~ ^[Yy]$ ]]; then
+            print_message "$YELLOW" "Deployment cancelled by user."
+            exit 0
+        fi
+    fi
+    
+    print_message "$GREEN" "Azure authentication validation complete!"
+}
+
+# Perform Azure authentication unless explicitly skipped
+if [ "$SKIP_LOGIN" = false ]; then
+    authenticate_azure
 fi
 
 # Get user configuration
