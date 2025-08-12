@@ -1,0 +1,155 @@
+import { CosmosClient, Database, Container } from '@azure/cosmos';
+
+export interface SavedDataset {
+  id: string;
+  data: any[];
+  metadata: {
+    prompt: string;
+    count: number;
+    generatedAt: string;
+    model: string;
+    savedAt: string;
+  };
+  partitionKey: string; // Used for efficient querying
+}
+
+export interface CosmosDbConnectionDetails {
+  endpoint: string;
+  databaseId: string;
+  containerId: string;
+  // Note: We don't expose the key for security reasons
+}
+
+export class CosmosDbService {
+  private client: CosmosClient | null = null;
+  private database: Database | null = null;
+  private container: Container | null = null;
+  private isConfigured: boolean;
+  private endpoint: string;
+  private databaseId: string;
+  private containerId: string;
+
+  constructor() {
+    this.endpoint = process.env.COSMOS_DB_ENDPOINT || '';
+    const key = process.env.COSMOS_DB_KEY || '';
+    this.databaseId = process.env.COSMOS_DB_DATABASE_ID || 'bytebark';
+    this.containerId = process.env.COSMOS_DB_CONTAINER_ID || 'datasets';
+
+    this.isConfigured = !!(this.endpoint && key && 
+                          this.endpoint !== 'https://your-cosmosdb-account.documents.azure.com:443/' &&
+                          key !== 'your_cosmos_db_primary_key_here');
+
+    if (this.isConfigured) {
+      try {
+        this.client = new CosmosClient({
+          endpoint: this.endpoint,
+          key: key
+        });
+        this.database = this.client.database(this.databaseId);
+        this.container = this.database.container(this.containerId);
+        console.log('✅ Cosmos DB service initialized successfully');
+      } catch (error) {
+        console.error('❌ Error initializing Cosmos DB service:', error);
+        this.isConfigured = false;
+      }
+    } else {
+      console.warn('⚠️  Cosmos DB not configured. Dataset saving disabled.');
+    }
+  }
+
+  async saveDataset(data: any[], metadata: any): Promise<string> {
+    if (!this.isConfigured || !this.container) {
+      throw new Error('Cosmos DB is not configured. Please check your environment variables.');
+    }
+
+    try {
+      // Generate a unique ID for the dataset
+      const datasetId = `dataset_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+      
+      // Create the dataset document
+      const dataset: SavedDataset = {
+        id: datasetId,
+        data,
+        metadata: {
+          ...metadata,
+          savedAt: new Date().toISOString()
+        },
+        partitionKey: this.formatPartitionKey(metadata.prompt)
+      };
+
+      // Save to Cosmos DB
+      const { resource } = await this.container.items.create(dataset);
+      
+      if (!resource) {
+        throw new Error('Failed to save dataset to Cosmos DB');
+      }
+
+      console.log(`📊 Dataset saved successfully with ID: ${datasetId}`);
+      return datasetId;
+    } catch (error) {
+      console.error('Error saving dataset to Cosmos DB:', error);
+      throw new Error(`Failed to save dataset: ${error instanceof Error ? error.message : 'Unknown error'}`);
+    }
+  }
+
+  async getDataset(datasetId: string): Promise<SavedDataset | null> {
+    if (!this.isConfigured || !this.container) {
+      throw new Error('Cosmos DB is not configured. Please check your environment variables.');
+    }
+
+    try {
+      const { resource } = await this.container.item(datasetId, datasetId).read<SavedDataset>();
+      return resource || null;
+    } catch (error) {
+      if (error instanceof Error && error.message.includes('NotFound')) {
+        return null;
+      }
+      console.error('Error retrieving dataset from Cosmos DB:', error);
+      throw new Error(`Failed to retrieve dataset: ${error instanceof Error ? error.message : 'Unknown error'}`);
+    }
+  }
+
+  async listDatasets(limit: number = 50): Promise<SavedDataset[]> {
+    if (!this.isConfigured || !this.container) {
+      throw new Error('Cosmos DB is not configured. Please check your environment variables.');
+    }
+
+    try {
+      const querySpec = {
+        query: 'SELECT * FROM c ORDER BY c.metadata.savedAt DESC OFFSET 0 LIMIT @limit',
+        parameters: [
+          { name: '@limit', value: limit }
+        ]
+      };
+
+      const { resources } = await this.container.items.query<SavedDataset>(querySpec).fetchAll();
+      return resources;
+    } catch (error) {
+      console.error('Error listing datasets from Cosmos DB:', error);
+      throw new Error(`Failed to list datasets: ${error instanceof Error ? error.message : 'Unknown error'}`);
+    }
+  }
+
+  getConnectionDetails(): CosmosDbConnectionDetails | null {
+    if (!this.isConfigured) {
+      return null;
+    }
+
+    return {
+      endpoint: this.endpoint,
+      databaseId: this.databaseId,
+      containerId: this.containerId
+    };
+  }
+
+  isConfiguredProperly(): boolean {
+    return this.isConfigured;
+  }
+
+  private formatPartitionKey(prompt: string): string {
+    // Create a partition key based on the first few words of the prompt
+    // This helps with efficient querying and load distribution
+    const words = prompt.toLowerCase().replace(/[^a-z0-9\s]/g, '').split(/\s+/).slice(0, 3);
+    return words.join('_') || 'general';
+  }
+}
