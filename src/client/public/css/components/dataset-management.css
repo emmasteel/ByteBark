@@ -8,12 +8,46 @@
     margin-top: 20px;
 }
 
+.section-header {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;   /* centre the title block */
+    cursor: pointer;
+    padding: 8px 12px;
+    border-radius: 8px;
+    transition: background-color 0.2s ease, filter 0.15s ease;
+    margin: -8px -12px 10px -12px;
+}
+
+.section-header:hover {
+    background-color: rgba(255, 255, 255, 0.05);
+    filter: brightness(1.1);
+}
+
 .dataset-management-section h2 {
     color: #f0f6fc;
     font-size: 2rem;
-    margin-bottom: 10px;
-    text-align: center;
+    margin: 0;
+    text-align: left;
     font-weight: 600;
+    flex: 1;
+}
+
+.section-header h2 {
+    flex: 0 1 auto;            /* shrink-to-fit, no extra stretching */
+    text-align: center;        /* horizontally centre text within itself */
+    margin: 0;                 /* remove default margin */
+}
+
+.section-header .arrow {
+    position: absolute;        /* keep arrow on the far right */
+    right: 12px;
+    margin-left: 0;            /* reset previous margin */
+    color: #f0f6fc;
+    font-size: 1.2rem;
+    user-select: none;
+    transition: transform 0.2s ease;
 }
 
 .dataset-controls {

@@ -45,5 +45,3 @@
 
 /* accordion behaviour */
 .dataset-management-section.collapsed .section-body { display:none; }
-.section-header .arrow { transition:transform .2s ease; }
-.dataset-management-section.collapsed .arrow { transform:rotate(-90deg); }
