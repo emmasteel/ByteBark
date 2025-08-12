@@ -1,0 +1,48 @@
+{
+  "sampleEmployeeData": [
+    {
+      "id": 1,
+      "name": "John Smith",
+      "department": "Engineering",
+      "title": "Manager",
+      "salary": 45000,
+      "email": "john.smith@company.com",
+      "startDate": "2020-01-01"
+    },
+    {
+      "id": 2,
+      "name": "Sarah Johnson",
+      "department": "Marketing",
+      "title": "Senior Developer",
+      "salary": 50000,
+      "email": "sarah.johnson@company.com",
+      "startDate": "2020-02-01"
+    }
+  ],
+  "sampleProductData": [
+    {
+      "id": 1,
+      "name": "TechCorp Laptop",
+      "category": "Electronics",
+      "price": 199,
+      "inStock": true,
+      "rating": 3.5,
+      "description": "High-quality laptop from TechCorp"
+    },
+    {
+      "id": 2,
+      "name": "InnoDevice Smartphone",
+      "category": "Computing",
+      "price": 349,
+      "inStock": true,
+      "rating": 4.0,
+      "description": "High-quality smartphone from InnoDevice"
+    }
+  ],
+  "sampleMetadata": {
+    "prompt": "Generate sample employee data",
+    "count": 2,
+    "generatedAt": "2024-01-01T00:00:00.000Z",
+    "model": "test-model"
+  }
+}
