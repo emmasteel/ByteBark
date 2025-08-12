@@ -16,34 +16,39 @@
 
     <div class="container">
         <!-- Dataset Management Section -->
-        <div class="dataset-management-section" id="datasetManagementSection">
-            <h2>🗃️ Load Saved Data</h2>
-            <p class="description">
-                Load and work with previously saved datasets from your Cosmos DB.
-            </p>
-            
-            <div class="dataset-controls">
-                <button class="load-datasets-button" id="loadDatasetsBtn">
-                    📋 View Saved Datasets
-                </button>
-                <div class="dataset-selector-wrapper" id="datasetSelectorWrapper">
-                    <div class="dataset-search">
-                        <input type="text" id="datasetSearch" placeholder="Search datasets..." />
-                        <span class="dataset-count" id="datasetCount"></span>
-                    </div>
-                    <div class="dataset-list" id="datasetList">
-                        <!-- Dataset list will be populated here -->
-                    </div>
-                    <div class="dataset-pagination" id="datasetPagination">
-                        <!-- Pagination controls will be added here -->
+        <div class="dataset-management-section collapsed" id="datasetManagementSection">
+            <div class="section-header" id="datasetHeader">
+                <h2>🗃️ Load Saved Data</h2>
+                <span class="arrow">▼</span>
+            </div>
+            <div class="section-body">
+                <p class="description">
+                    Load and work with previously saved datasets from your Cosmos DB.
+                </p>
+                
+                <div class="dataset-controls">
+                    <button class="load-datasets-button" id="loadDatasetsBtn">
+                        📋 View Saved Datasets
+                    </button>
+                    <div class="dataset-selector-wrapper" id="datasetSelectorWrapper">
+                        <div class="dataset-search">
+                            <input type="text" id="datasetSearch" placeholder="Search datasets..." />
+                            <span class="dataset-count" id="datasetCount"></span>
+                        </div>
+                        <div class="dataset-list" id="datasetList">
+                            <!-- Dataset list will be populated here -->
+                        </div>
+                        <div class="dataset-pagination" id="datasetPagination">
+                            <!-- Pagination controls will be added here -->
+                        </div>
                     </div>
                 </div>
-            </div>
-            
-            <div class="dataset-error-message" id="datasetErrorMessage">
-                <h4>❌ Error</h4>
-                <p id="datasetErrorText"></p>
-            </div>
+                
+                <div class="dataset-error-message" id="datasetErrorMessage">
+                    <h4>❌ Error</h4>
+                    <p id="datasetErrorText"></p>
+                </div>
+            </div> <!-- /section-body -->
         </div>
 
         <div class="section-divider">
@@ -181,6 +186,12 @@
         const datasetList = document.getElementById('datasetList');
         const datasetErrorMessage = document.getElementById('datasetErrorMessage');
         const datasetErrorText = document.getElementById('datasetErrorText');
+        const datasetHeader  = document.getElementById('datasetHeader');
+        const datasetSection = document.getElementById('datasetManagementSection');
+
+        datasetHeader.addEventListener('click', () => {
+          datasetSection.classList.toggle('collapsed');   // show / hide body
+        });
 
         // Store current data for export
         let currentData = null;

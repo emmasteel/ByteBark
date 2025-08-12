@@ -1,17 +1,19 @@
 /* Dataset Management Component Styles */
 
 .dataset-management-section {
-    margin-bottom: 40px;
-    padding: 30px;
-    background: #0d1117;
-    border: 1px solid #30363d;
+    background: rgb(22, 27, 34);
+    border: none;
+    padding: 24px;
     border-radius: 12px;
+    margin-top: 20px;
 }
 
 .dataset-management-section h2 {
-    color: #e6edf3;
+    color: #f0f6fc;
+    font-size: 2rem;
     margin-bottom: 10px;
-    font-size: 1.5rem;
+    text-align: center;
+    font-weight: 600;
 }
 
 .dataset-controls {
@@ -19,19 +21,27 @@
 }
 
 .load-datasets-button {
-    background-color: #238636;
-    color: white;
-    border: none;
-    padding: 12px 20px;
-    border-radius: 8px;
+    width: 100%;
+    padding: 15px 20px;
+    background: transparent;
+    color: #ffffff;
+    border: 2px solid transparent;
+    border-radius: 6px;
+    background-image:
+        linear-gradient(#1f242d, #1f242d),                    /* inner slightly lighter grey */
+        linear-gradient(90deg,#389cff 0%, #3000a0 100%);      /* border gradient */
+    background-origin: padding-box, border-box;
+    background-clip: padding-box, border-box;
+    font-size: 1.1rem;
+    font-weight: 600;
     cursor: pointer;
-    font-size: 1rem;
-    font-weight: 500;
-    transition: background-color 0.2s;
+    transition: transform 0.15s ease, filter 0.15s ease;
+    letter-spacing: 0.5px;
 }
 
 .load-datasets-button:hover {
-    background-color: #2ea043;
+    filter: brightness(1.1);
+    transform: translateY(-1px);
 }
 
 .load-datasets-button:disabled {
