@@ -108,23 +108,49 @@ try {
         throw "Azure CLI is not installed. Please install it from https://docs.microsoft.com/cli/azure/install-azure-cli"
     }
 
-    # --- new: remove corrupted aks-preview extension --------------------------
-    $badExt = "aks-preview"
-    try {
-        $isInstalled = az extension list --query "[?name=='$badExt'] | length(@)" -o tsv 2>$null
-        if ($isInstalled -eq 1) {
-            Write-ColorOutput "Removing corrupted Azure CLI extension '$badExt'..." -Color "Yellow"
-            az extension remove --name $badExt 2>$null
+    # --- Enhanced: remove corrupted Azure CLI extensions with robust error handling ---
+    $problematicExtensions = @("aks-preview", "application-insights", "azure-devops")
+    
+    foreach ($badExt in $problematicExtensions) {
+        try {
+            $isInstalled = az extension list --query "[?name=='$badExt'] | length(@)" -o tsv 2>$null
+            if ($isInstalled -eq 1) {
+                Write-ColorOutput "Removing Azure CLI extension '$badExt'..." -Color "Yellow"
+                az extension remove --name $badExt 2>$null
+            }
+        } catch { 
+            Write-ColorOutput "Warning: Could not check/remove extension '$badExt'" -Color "Yellow"
         }
-    } catch { }   # ignore any errors
-
-    # hard-delete residual folder (handles WinError 5 case)
-    $extFolder = Join-Path "$env:USERPROFILE\.azure\cliextensions" $badExt
-    if (Test-Path $extFolder) {
-        Write-ColorOutput "Forcibly deleting '$extFolder'..." -Color "Yellow"
-        Remove-Item -Path $extFolder -Recurse -Force -ErrorAction SilentlyContinue
     }
-    # -------------------------------------------------------------------------
+
+    # Enhanced folder cleanup with Windows permission handling
+    $extensionsRoot = "$env:USERPROFILE\.azure\cliextensions"
+    if (Test-Path $extensionsRoot) {
+        foreach ($badExt in $problematicExtensions) {
+            $extFolder = Join-Path $extensionsRoot $badExt
+            if (Test-Path $extFolder) {
+                Write-ColorOutput "Cleaning extension folder: '$extFolder'..." -Color "Yellow"
+                try {
+                    # Try standard removal first
+                    Remove-Item -Path $extFolder -Recurse -Force -ErrorAction Stop
+                } catch {
+                    # Use advanced Windows removal for permission issues
+                    try {
+                        Write-ColorOutput "Using elevated removal for '$extFolder'..." -Color "Yellow"
+                        cmd /c "rmdir /s /q `"$extFolder`"" 2>$null
+                        
+                        # Final attempt with takeown for stubborn permissions
+                        if (Test-Path $extFolder) {
+                            cmd /c "takeown /f `"$extFolder`" /r /d y >nul 2>&1 && rmdir /s /q `"$extFolder`"" 2>$null
+                        }
+                    } catch {
+                        Write-ColorOutput "Warning: Could not fully clean '$extFolder' - this may cause authentication issues" -Color "Yellow"
+                    }
+                }
+            }
+        }
+    }
+    # ---------------------------------------------------------------------------
 
     # Check if user is logged in to Azure
     if (-not $SkipLogin) {
@@ -139,7 +165,7 @@ try {
         }
         catch {
             Write-ColorOutput "Please log in to Azure..." -Color "Yellow"
-            az connect
+            az login
             if ($LASTEXITCODE -ne 0) {
                 throw "Azure login failed"
             }
@@ -152,20 +178,40 @@ try {
         if ($LASTEXITCODE -ne 0) { throw "interaction required" }
     } catch {
         # Auto-repair generic “PermissionError in cliextensions” issue
-        if ($_.Exception.Message -like "*\.azure\cliextensions*Access is denied*") {
-            Write-ColorOutput "⚙️  Detected corrupted CLI extensions – purging and retrying..." -Color "Yellow"
+        $errorMessage = $_.Exception.Message
+        if ($errorMessage -like "*\.azure\cliextensions*Access is denied*" -or 
+            $errorMessage -like "*WinError 5*" -or 
+            $errorMessage -like "*PermissionError*") {
+            
+            Write-ColorOutput "⚙️  Detected Azure CLI extension permission issue - attempting repair..." -Color "Yellow"
             $extRoot = "$env:USERPROFILE\.azure\cliextensions"
-            if (Test-Path $extRoot) { Remove-Item -Path $extRoot -Recurse -Force -ErrorAction SilentlyContinue }
+            
+            if (Test-Path $extRoot) { 
+                try {
+                    Remove-Item -Path $extRoot -Recurse -Force -ErrorAction Stop
+                    Write-ColorOutput "Successfully cleaned extensions directory" -Color "Green"
+                } catch {
+                    Write-ColorOutput "Using Windows command-line cleanup..." -Color "Yellow"
+                    cmd /c "rmdir /s /q `"$extRoot`"" 2>$null
+                    
+                    # Check if cleanup worked
+                    if (-not (Test-Path $extRoot)) {
+                        Write-ColorOutput "Extension cleanup successful" -Color "Green"
+                    }
+                }
+            }
+            
+            # Retry the Microsoft Graph token request
             az account get-access-token --resource-type ms-graph -o none 2>$null
             if ($LASTEXITCODE -eq 0) {
-                Write-ColorOutput "Extension issue resolved." -Color "Green"
+                Write-ColorOutput "Extension issue resolved - continuing deployment" -Color "Green"
             } else {
-                Write-ColorOutput "Extension purge failed to fix the problem." -Color "Yellow"
+                Write-ColorOutput "Extension cleanup completed but authentication still requires attention" -Color "Yellow"
             }
         }
         if ($LASTEXITCODE -ne 0) {
             Write-ColorOutput "Requesting Microsoft Graph consent..." -Color "Yellow"
-            az connect --scope https://graph.microsoft.com/.default --allow-no-subscriptions
+            az login --scope https://graph.microsoft.com/.default --allow-no-subscriptions
             if ($LASTEXITCODE -ne 0) { throw "Failed to acquire Microsoft Graph token" }
         }
     }
@@ -371,8 +417,10 @@ try {
     Write-ColorOutput "• Ensure you have the latest Azure CLI installed" -Color "White"
     Write-ColorOutput "• Verify you have Owner or Contributor permissions on the subscription" -Color "White"
     Write-ColorOutput "• Check that the selected region supports all required services" -Color "White"
-    # updated troubleshooting hint
-    Write-ColorOutput "• Try running 'az connect --use-device-code' if authentication fails" -Color "White"
+    Write-ColorOutput "• For authentication issues, try 'az login --use-device-code'" -Color "White"
+    Write-ColorOutput "• If Azure CLI extensions are corrupted, run as Administrator and delete:" -Color "White"
+    Write-ColorOutput "  %USERPROFILE%\.azure\cliextensions" -Color "White"
+    Write-ColorOutput "• Restart PowerShell/Command Prompt after Azure CLI issues" -Color "White"
     
     exit 1
 }
