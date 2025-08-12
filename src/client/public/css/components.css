@@ -1,25 +1,27 @@
 /* Component styles - Form, button, and interactive component styles */
 
 .generator-form {
-    background: #f8f9fa;
-    padding: 30px;
+    background: rgb(22, 27, 34);
+    border: none;
+    padding: 24px;
     border-radius: 12px;
-    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
-    margin-bottom: 30px;
+    margin-top: 20px;
 }
 
 .generator-form h2 {
-    color: #2c3e50;
+    color: #f0f6fc;
     font-size: 2rem;
     margin-bottom: 10px;
     text-align: center;
+    font-weight: 600;
 }
 
 .description {
-    color: #666;
+    color: #7d8590;
     margin-bottom: 30px;
     text-align: center;
     font-size: 1.1rem;
+    line-height: 1.6;
 }
 
 .form-group {
@@ -30,7 +32,7 @@
     display: block;
     margin-bottom: 8px;
     font-weight: 600;
-    color: #2c3e50;
+    color: #f0f6fc;
     font-size: 1rem;
 }
 
@@ -38,18 +40,25 @@
 .form-group input {
     width: 100%;
     padding: 12px 16px;
-    border: 2px solid #e1e8ed;
-    border-radius: 8px;
+    border: 1px solid #30363d;
+    border-radius: 6px;
     font-size: 1rem;
     font-family: inherit;
-    transition: border-color 0.3s ease, box-shadow 0.3s ease;
+    background: #0d1117;
+    color: #f0f6fc;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .form-group textarea:focus,
 .form-group input:focus {
     outline: none;
-    border-color: #3498db;
-    box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.1);
+    border-color: #58a6ff;
+    box-shadow: 0 0 0 3px rgba(88, 166, 255, 0.1);
+}
+
+.form-group textarea::placeholder,
+.form-group input::placeholder {
+    color: #7d8590;
 }
 
 .form-group textarea {
@@ -64,35 +73,43 @@
 .generate-button {
     width: 100%;
     padding: 15px 20px;
-    background: linear-gradient(135deg, #3498db 0%, #2980b9 100%);
-    color: white;
-    border: none;
-    border-radius: 8px;
+    /* slightly lighter dark-grey fill + gradient border */
+    background: transparent;
+    color: #ffffff;
+    border: 2px solid transparent;
+    border-radius: 6px;
+    background-image:
+        linear-gradient(#1f242d, #1f242d),                    /* inner slightly lighter grey */
+        linear-gradient(90deg,#389cff 0%, #3000a0 100%);      /* border gradient */
+    background-origin: padding-box, border-box;
+    background-clip: padding-box, border-box;
     font-size: 1.1rem;
     font-weight: 600;
     cursor: pointer;
-    transition: all 0.3s ease;
-    text-transform: uppercase;
+    transition: transform 0.15s ease, filter 0.15s ease;
     letter-spacing: 0.5px;
 }
 
 .generate-button:hover:not(:disabled) {
-    background: linear-gradient(135deg, #2980b9 0%, #21618c 100%);
-    transform: translateY(-2px);
-    box-shadow: 0 4px 15px rgba(52, 152, 219, 0.3);
+    filter: brightness(1.1);
+    transform: translateY(-1px);
 }
 
+/* disabled (thinking) state – same style but greyed out */
 .generate-button:disabled {
-    background: #bdc3c7;
+    background-image:
+        linear-gradient(#2d333b, #2d333b),                    /* darker grey inner */
+        linear-gradient(90deg,#555c66 0%, #3d434d 100%);      /* grey border gradient */
+    color: #9ca3af;
     cursor: not-allowed;
     transform: none;
-    box-shadow: none;
+    filter: none;
 }
 
 .loading {
     display: none;
     text-align: center;
-    color: #3498db;
+    color: #58a6ff;
     font-size: 1.1rem;
     margin: 20px 0;
 }
@@ -102,8 +119,8 @@
 }
 
 .error-message {
-    background: #fff5f5;
-    border: 1px solid #fed7d7;
+    background: #161b22;
+    border: 1px solid #f85149;
     border-radius: 8px;
     padding: 20px;
     margin-bottom: 30px;
@@ -115,18 +132,19 @@
 }
 
 .error-message h3 {
-    color: #e53e3e;
+    color: #f85149;
     font-size: 1.2rem;
     margin-bottom: 10px;
+    font-weight: 600;
 }
 
 .error-message p {
-    color: #c53030;
+    color: #ffa198;
 }
 
 .export-error-message {
-    background: #fff5f5;
-    border: 1px solid #fed7d7;
+    background: #161b22;
+    border: 1px solid #f85149;
     border-radius: 8px;
     padding: 15px;
     margin-top: 15px;
@@ -138,22 +156,23 @@
 }
 
 .export-error-message h4 {
-    color: #e53e3e;
+    color: #f85149;
     font-size: 1rem;
     margin-bottom: 8px;
+    font-weight: 600;
 }
 
 .export-error-message p {
-    color: #c53030;
+    color: #ffa198;
     margin: 0;
 }
 
 .result-section {
-    background: #f0fff4;
-    border: 1px solid #c6f6d5;
-    border-radius: 8px;
-    padding: 25px;
-    margin-top: 30px;
+    background: rgb(22, 27, 34);
+    border: none;
+    padding: 24px;
+    border-radius: 12px;
+    margin-top: 20px;
     display: none;
 }
 
@@ -162,45 +181,47 @@
 }
 
 .result-section h3 {
-    color: #22543d;
+    color: #7dd3fc;
     font-size: 1.3rem;
     margin-bottom: 20px;
+    font-weight: 600;
 }
 
 .metadata {
-    background: white;
+    background: #0d1117;
+    border: 1px solid #30363d;
     padding: 15px;
     border-radius: 6px;
     margin-bottom: 20px;
-    border-left: 4px solid #48bb78;
 }
 
 .metadata p {
     margin: 5px 0;
-    color: #2d3748;
+    color: #e6edf3;
 }
 
 .metadata strong {
-    color: #22543d;
+    color: #58a6ff;
 }
 
 .data-output h4 {
-    color: #22543d;
+    color: #f0f6fc;
     font-size: 1.1rem;
     margin-bottom: 15px;
+    font-weight: 600;
 }
 
 .json-output {
-    background: #1a202c;
-    color: #e2e8f0;
+    background: #0d1117;
+    color: #e6edf3;
     padding: 20px;
     border-radius: 8px;
     overflow-x: auto;
-    font-family: 'Monaco', 'Consolas', monospace;
+    font-family: 'SF Mono', Monaco, 'Cascadia Code', 'Roboto Mono', Consolas, 'Courier New', monospace;
     font-size: 0.9rem;
-    line-height: 1.5;
+    line-height: 1.45;
     max-height: 500px;
     overflow-y: auto;
-    border: 1px solid #4a5568;
+    border: 1px solid #30363d;
     white-space: pre-wrap;
 }
