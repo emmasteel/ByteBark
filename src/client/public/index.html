@@ -191,6 +191,13 @@
 
         datasetHeader.addEventListener('click', () => {
           datasetSection.classList.toggle('collapsed');   // show / hide body
+          // Update arrow direction
+          const arrow = datasetHeader.querySelector('.arrow');
+          if (datasetSection.classList.contains('collapsed')) {
+            arrow.textContent = '▼';
+          } else {
+            arrow.textContent = '▲';
+          }
         });
 
         // Store current data for export
