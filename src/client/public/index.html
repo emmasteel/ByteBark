@@ -202,7 +202,18 @@
             if (!currentData) return;
             
             if (format === 'json') {
-                jsonOutput.textContent = JSON.stringify(currentData.data, null, 2);
+                // Limit preview to first 10 items for better UX
+                const previewLimit = 10;
+                let previewData = currentData.data;
+                let additionalMessage = '';
+                
+                if (currentData.data.length > previewLimit) {
+                    previewData = currentData.data.slice(0, previewLimit);
+                    const remainingCount = currentData.data.length - previewLimit;
+                    additionalMessage = `\n\n... and ${remainingCount} more rows (total: ${currentData.data.length} items)`;
+                }
+                
+                jsonOutput.textContent = JSON.stringify(previewData, null, 2) + additionalMessage;
             } else {
                 // For other formats, show a preview message
                 jsonOutput.textContent = `Preview for ${format.toUpperCase()} format will be shown here when you click "Preview Format" or the data will be downloaded when you click "Download Selected Format".`;
