@@ -8,12 +8,37 @@
     margin-top: 20px;
 }
 
+.section-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    cursor: pointer;
+    padding: 8px 12px;
+    border-radius: 8px;
+    transition: background-color 0.2s ease, filter 0.15s ease;
+    margin: -8px -12px 10px -12px;
+}
+
+.section-header:hover {
+    background-color: rgba(255, 255, 255, 0.05);
+    filter: brightness(1.1);
+}
+
 .dataset-management-section h2 {
     color: #f0f6fc;
     font-size: 2rem;
-    margin-bottom: 10px;
-    text-align: center;
+    margin: 0;
+    text-align: left;
     font-weight: 600;
+    flex: 1;
+}
+
+.section-header .arrow {
+    color: #f0f6fc;
+    font-size: 1.2rem;
+    user-select: none;
+    transition: transform 0.2s ease;
+    margin-left: 16px;
 }
 
 .dataset-controls {
