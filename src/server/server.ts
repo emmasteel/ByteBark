@@ -2,7 +2,12 @@ import express from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
 import path from 'path';
+import session from 'express-session';
 import { demoDataRouter } from './routes/demoData';
+import { authRouter } from './routes/auth';
+import { requireAuth, addAuthContext, AuthenticatedRequest } from './middleware/auth';
+import { authConfig, isAuthConfigured } from './config/auth';
+import './types/session'; // Import session type extensions
 
 // Load environment variables
 dotenv.config();
@@ -14,19 +19,36 @@ const port = process.env.PORT || 3001;
 app.use(cors());
 app.use(express.json());
 
+// Session configuration (required for authentication)
+app.use(session(authConfig.session));
+
+// Authentication context middleware (add auth status to all requests)
+app.use(addAuthContext);
+
 // Serve static files from the client public directory
 app.use(express.static(path.join(__dirname, '../client/public')));
 
-// API routes
+// Authentication routes (must come before protected routes)
+app.use('/auth', authRouter);
+
+// API routes (protected by authentication)
+app.use('/api/demo-data', requireAuth);
 app.use('/api/demo-data', demoDataRouter);
 
-// Health check endpoint
+// Health check endpoint (unprotected)
 app.get('/api/health', (req, res) => {
-  res.json({ status: 'OK', timestamp: new Date().toISOString() });
+  res.json({ 
+    status: 'OK', 
+    timestamp: new Date().toISOString(),
+    authentication: {
+      enabled: authConfig.isEnabled,
+      configured: isAuthConfigured()
+    }
+  });
 });
 
-// Serve the main HTML file for all other routes
-app.get('*', (req, res) => {
+// Serve the main HTML file for all other routes (protected)
+app.get('*', requireAuth, (req, res) => {
   res.sendFile(path.join(__dirname, '../client/public', 'index.html'));
 });
 
@@ -42,5 +64,10 @@ app.use((err: any, req: express.Request, res: express.Response, next: express.Ne
 app.listen(port, () => {
   console.log(`🐺 Byte Bark server running on port ${port}`);
   console.log(`Environment: ${process.env.NODE_ENV || 'development'}`);
+  console.log(`Authentication: ${authConfig.isEnabled ? 'ENABLED' : 'DISABLED (debug mode)'}`);
+  if (authConfig.isEnabled && !isAuthConfigured()) {
+    console.warn('⚠️  Authentication is enabled but not fully configured. Users will see an error when trying to log in.');
+    console.warn('   Set ENABLE_AUTHENTICATION=false to disable auth, or configure Azure AD environment variables.');
+  }
   console.log(`Open http://localhost:${port} to view the app`);
 });

@@ -4,12 +4,16 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>🐺 Byte Bark - Demo Data Generator</title>
+
+
     <link rel="stylesheet" href="css/main.css">
+
 </head>
 <body>
     <div class="header">
         <h1>🐺 Byte Bark</h1>
         <p>AI-Powered Demo Data Generation</p>
+        <div id="authInfo" class="auth-info"></div>
     </div>
 
     <div class="container">
@@ -191,8 +195,68 @@
             }
         }
 
-        // Check health when page loads
-        document.addEventListener('DOMContentLoaded', checkHealth);
+        // Check authentication status and update UI
+        async function checkAuthStatus() {
+            try {
+                const response = await fetch('/auth/status');
+                const authData = await response.json();
+                console.log('Auth Status:', authData);
+                
+                const authInfo = document.getElementById('authInfo');
+                
+                if (authData.isEnabled && authData.isAuthenticated && authData.user) {
+                    // Show authenticated user info
+                    authInfo.innerHTML = `
+                        <div class="auth-user">
+                            👤 ${authData.user.name} (${authData.user.email})
+                            <button class="logout-btn" onclick="logout()">Logout</button>
+                        </div>
+                    `;
+                    authInfo.classList.add('show');
+                } else if (authData.isEnabled && !authData.isAuthenticated) {
+                    // Show login prompt (shouldn't happen if middleware works correctly)
+                    authInfo.innerHTML = `
+                        <div class="auth-user">
+                            <a href="/auth/login" style="color: white; text-decoration: none;">🔒 Login Required</a>
+                        </div>
+                    `;
+                    authInfo.classList.add('show');
+                } else {
+                    // Authentication disabled or debug mode
+                    if (!authData.isEnabled) {
+                        console.log('Authentication disabled - debug mode');
+                    }
+                    authInfo.classList.remove('show');
+                }
+            } catch (error) {
+                console.warn('Auth status check failed:', error);
+            }
+        }
+
+        // Logout function
+        async function logout() {
+            try {
+                const response = await fetch('/auth/logout', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    }
+                });
+                const data = await response.json();
+                if (data.success) {
+                    window.location.href = data.redirectUrl || '/';
+                }
+            } catch (error) {
+                console.error('Logout failed:', error);
+                window.location.href = '/auth/logout'; // Fallback to GET request
+            }
+        }
+
+        // Check health and auth status when page loads
+        document.addEventListener('DOMContentLoaded', () => {
+            checkHealth();
+            checkAuthStatus();
+        });
     </script>
 </body>
 </html>
