@@ -1,0 +1,27 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentParameters.json#",
+  "contentVersion": "1.0.0.0",
+  "parameters": {
+    "environmentName": {
+      "value": "dev"
+    },
+    "location": {
+      "value": "australiaeast"
+    },
+    "resourcePrefix": {
+      "value": "bytebark"
+    },
+    "adminEmail": {
+      "value": "admin@example.com"
+    },
+    "tags": {
+      "value": {
+        "Environment": "dev",
+        "Application": "ByteBark",
+        "Owner": "admin@example.com",
+        "CreatedBy": "ByteBark-IaC",
+        "CostCenter": "Demo"
+      }
+    }
+  }
+}
