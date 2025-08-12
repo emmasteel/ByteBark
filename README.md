@@ -49,6 +49,54 @@ Byte Bark is built with modern web technologies and Azure cloud services. For de
 - Azure subscription
 - Git
 
+### Azure Cosmos DB Setup (Optional)
+
+To enable dataset saving functionality, you'll need to provision an Azure Cosmos DB account:
+
+#### 1. Create Cosmos DB Account
+```bash
+# Using Azure CLI (replace placeholders with your values)
+az cosmosdb create \
+  --resource-group myResourceGroup \
+  --name myCosmosDBAccount \
+  --kind GlobalDocumentDB \
+  --locations regionName=australiaeast failoverPriority=0 isZoneRedundant=False
+```
+
+#### 2. Create Database and Container
+```bash
+# Create database
+az cosmosdb sql database create \
+  --account-name myCosmosDBAccount \
+  --resource-group myResourceGroup \
+  --name bytebark
+
+# Create container with partition key
+az cosmosdb sql container create \
+  --account-name myCosmosDBAccount \
+  --resource-group myResourceGroup \
+  --database-name bytebark \
+  --name datasets \
+  --partition-key-path "/partitionKey" \
+  --throughput 400
+```
+
+#### 3. Get Connection Details
+```bash
+# Get the endpoint and key
+az cosmosdb show \
+  --name myCosmosDBAccount \
+  --resource-group myResourceGroup \
+  --query "documentEndpoint" -o tsv
+
+az cosmosdb keys list \
+  --name myCosmosDBAccount \
+  --resource-group myResourceGroup \
+  --query "primaryMasterKey" -o tsv
+```
+
+**Note:** Without Cosmos DB configuration, the application will still work perfectly for generating demo data, but the save functionality will be disabled.
+
 ### Installation
 ```bash
 # Clone the repository
@@ -61,10 +109,16 @@ npm install
 # Set up environment variables
 cp .env.example .env
 # Edit .env with your Azure configuration
+# For full functionality, configure both Azure OpenAI and Cosmos DB
 
 # Start development server
 npm run dev
 ```
+
+The application will work in different modes depending on your configuration:
+- **Full Mode**: Both Azure OpenAI and Cosmos DB configured - AI-powered generation with data saving
+- **AI Mode**: Only Azure OpenAI configured - AI-powered generation without saving
+- **Demo Mode**: Neither configured - Mock data generation only
 
 ## 🛠️ Development
 

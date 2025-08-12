@@ -3,6 +3,7 @@ import { AzureOpenAI } from 'openai';
 export interface DemoDataRequest {
   prompt: string;
   count: number;
+  saveToCosmosDb?: boolean;
 }
 
 export interface DemoDataResponse {
