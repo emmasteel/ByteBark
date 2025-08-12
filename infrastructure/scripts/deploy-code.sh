@@ -18,6 +18,40 @@ print_message() {
     echo -e "${color}${message}${NC}"
 }
 
+# Function to validate Azure authentication
+validate_azure_auth() {
+    print_message "$YELLOW" "Validating Azure authentication..."
+    
+    # Check if Azure CLI is available
+    if ! command -v az >/dev/null 2>&1; then
+        print_message "$RED" "Azure CLI is not installed. Please install it from:"
+        print_message "$RED" "https://docs.microsoft.com/cli/azure/install-azure-cli"
+        exit 1
+    fi
+    
+    # Check if user is authenticated
+    if ! az account show >/dev/null 2>&1; then
+        print_message "$YELLOW" "Please log in to Azure first..."
+        az login --use-device-code
+        if [ $? -ne 0 ]; then
+            print_message "$RED" "Azure authentication failed"
+            exit 1
+        fi
+    fi
+    
+    # Validate token is still active
+    if ! az account list-locations >/dev/null 2>&1; then
+        print_message "$YELLOW" "Authentication token expired. Please re-authenticate..."
+        az login --use-device-code
+        if [ $? -ne 0 ]; then
+            print_message "$RED" "Re-authentication failed"
+            exit 1
+        fi
+    fi
+    
+    print_message "$GREEN" "Azure authentication validated!"
+}
+
 # Check if we have the required parameters
 if [ $# -lt 2 ]; then
     print_message "$RED" "Usage: $0 <web-app-name> <resource-group-name>"
@@ -27,6 +61,9 @@ fi
 
 WEB_APP_NAME="$1"
 RESOURCE_GROUP="$2"
+
+# Validate Azure authentication before proceeding
+validate_azure_auth
 
 print_message "$CYAN" "
 🐺 ByteBark Code Deployment

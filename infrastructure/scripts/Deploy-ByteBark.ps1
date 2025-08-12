@@ -108,112 +108,93 @@ try {
         throw "Azure CLI is not installed. Please install it from https://docs.microsoft.com/cli/azure/install-azure-cli"
     }
 
-    # --- Enhanced: remove corrupted Azure CLI extensions with robust error handling ---
-    $problematicExtensions = @("aks-preview", "application-insights", "azure-devops")
-    
-    foreach ($badExt in $problematicExtensions) {
-        try {
-            $isInstalled = az extension list --query "[?name=='$badExt'] | length(@)" -o tsv 2>$null
-            if ($isInstalled -eq 1) {
-                Write-ColorOutput "Removing Azure CLI extension '$badExt'..." -Color "Yellow"
-                az extension remove --name $badExt 2>$null
-            }
-        } catch { 
-            Write-ColorOutput "Warning: Could not check/remove extension '$badExt'" -Color "Yellow"
-        }
-    }
-
-    # Enhanced folder cleanup with Windows permission handling
-    $extensionsRoot = "$env:USERPROFILE\.azure\cliextensions"
-    if (Test-Path $extensionsRoot) {
-        foreach ($badExt in $problematicExtensions) {
-            $extFolder = Join-Path $extensionsRoot $badExt
-            if (Test-Path $extFolder) {
-                Write-ColorOutput "Cleaning extension folder: '$extFolder'..." -Color "Yellow"
-                try {
-                    # Try standard removal first
-                    Remove-Item -Path $extFolder -Recurse -Force -ErrorAction Stop
-                } catch {
-                    # Use advanced Windows removal for permission issues
-                    try {
-                        Write-ColorOutput "Using elevated removal for '$extFolder'..." -Color "Yellow"
-                        cmd /c "rmdir /s /q `"$extFolder`"" 2>$null
-                        
-                        # Final attempt with takeown for stubborn permissions
-                        if (Test-Path $extFolder) {
-                            cmd /c "takeown /f `"$extFolder`" /r /d y >nul 2>&1 && rmdir /s /q `"$extFolder`"" 2>$null
-                        }
-                    } catch {
-                        Write-ColorOutput "Warning: Could not fully clean '$extFolder' - this may cause authentication issues" -Color "Yellow"
-                    }
-                }
-            }
-        }
-    }
-    # ---------------------------------------------------------------------------
-
-    # Check if user is logged in to Azure
-    if (-not $SkipLogin) {
-        Write-ColorOutput "Checking Azure authentication..." -Color "Yellow"
+    # Enhanced Azure Authentication Function
+    function Initialize-AzureAuthentication {
+        Write-ColorOutput "Validating Azure authentication..." -Color "Yellow"
         
+        # Check if user is authenticated
         try {
             $account = az account show --query "user.name" -o tsv 2>$null
             if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($account)) {
-                throw "Not logged in"
+                throw "Not authenticated"
             }
-            Write-ColorOutput "Already logged in as: $account" -Color "Green"
+            
+            $subscriptionName = az account show --query "name" -o tsv 2>$null
+            Write-ColorOutput "Already authenticated as: $account" -Color "Green"
+            Write-ColorOutput "Using subscription: $subscriptionName" -Color "Green"
         }
         catch {
-            Write-ColorOutput "Please log in to Azure..." -Color "Yellow"
-            az login
+            Write-ColorOutput "Not authenticated. Initiating Azure login..." -Color "Yellow"
+            az login --use-device-code
             if ($LASTEXITCODE -ne 0) {
                 throw "Azure login failed"
             }
+            Write-ColorOutput "Azure login successful!" -Color "Green"
         }
-    }
-
-    # Ensure Microsoft Graph access token (needed for az ad commands)
-    try {
-        az account get-access-token --resource-type ms-graph -o none 2>$null
-        if ($LASTEXITCODE -ne 0) { throw "interaction required" }
-    } catch {
-        # Auto-repair generic “PermissionError in cliextensions” issue
-        $errorMessage = $_.Exception.Message
-        if ($errorMessage -like "*\.azure\cliextensions*Access is denied*" -or 
-            $errorMessage -like "*WinError 5*" -or 
-            $errorMessage -like "*PermissionError*") {
+        
+        # Validate token is still valid
+        Write-ColorOutput "Validating authentication token..." -Color "Yellow"
+        try {
+            az account list-locations -o none 2>$null
+            if ($LASTEXITCODE -ne 0) {
+                throw "Token expired"
+            }
+        }
+        catch {
+            Write-ColorOutput "Authentication token expired. Re-authenticating..." -Color "Yellow"
+            az login --use-device-code
+            if ($LASTEXITCODE -ne 0) {
+                throw "Re-authentication failed"
+            }
+            Write-ColorOutput "Re-authentication successful!" -Color "Green"
+        }
+        
+        # Ensure Microsoft Graph permissions
+        Write-ColorOutput "Ensuring Microsoft Graph permissions..." -Color "Yellow"
+        try {
+            az account get-access-token --resource-type ms-graph -o none 2>$null
+            if ($LASTEXITCODE -ne 0) {
+                throw "Graph token needed"
+            }
+        }
+        catch {
+            Write-ColorOutput "Microsoft Graph permissions required. Requesting consent..." -Color "Yellow"
+            az login --scope https://graph.microsoft.com/.default --allow-no-subscriptions
+            if ($LASTEXITCODE -ne 0) {
+                throw "Failed to acquire Microsoft Graph permissions. This is required for Azure AD operations."
+            }
+            Write-ColorOutput "Microsoft Graph permissions acquired!" -Color "Green"
+        }
+        
+        # Validate deployment permissions
+        Write-ColorOutput "Validating deployment permissions..." -Color "Yellow"
+        try {
+            $currentSubscription = az account show --query "id" -o tsv
+            $currentUser = az account show --query "user.name" -o tsv
+            $userRoles = az role assignment list --assignee $currentUser --scope "/subscriptions/$currentSubscription" --query "[].roleDefinitionName" -o tsv 2>$null
             
-            Write-ColorOutput "⚙️  Detected Azure CLI extension permission issue - attempting repair..." -Color "Yellow"
-            $extRoot = "$env:USERPROFILE\.azure\cliextensions"
-            
-            if (Test-Path $extRoot) { 
-                try {
-                    Remove-Item -Path $extRoot -Recurse -Force -ErrorAction Stop
-                    Write-ColorOutput "Successfully cleaned extensions directory" -Color "Green"
-                } catch {
-                    Write-ColorOutput "Using Windows command-line cleanup..." -Color "Yellow"
-                    cmd /c "rmdir /s /q `"$extRoot`"" 2>$null
-                    
-                    # Check if cleanup worked
-                    if (-not (Test-Path $extRoot)) {
-                        Write-ColorOutput "Extension cleanup successful" -Color "Green"
-                    }
+            if ($userRoles -like "*Owner*" -or $userRoles -like "*Contributor*") {
+                Write-ColorOutput "Sufficient permissions detected for deployment." -Color "Green"
+            } else {
+                Write-ColorOutput "Warning: Could not verify Owner/Contributor permissions." -Color "Yellow"
+                Write-ColorOutput "You may encounter permission errors during deployment." -Color "Yellow"
+                $continue = Read-Host "Do you want to continue anyway? (y/N)"
+                if ($continue -ne "y" -and $continue -ne "Y") {
+                    Write-ColorOutput "Deployment cancelled by user." -Color "Yellow"
+                    exit 0
                 }
             }
-            
-            # Retry the Microsoft Graph token request
-            az account get-access-token --resource-type ms-graph -o none 2>$null
-            if ($LASTEXITCODE -eq 0) {
-                Write-ColorOutput "Extension issue resolved - continuing deployment" -Color "Green"
-            } else {
-                Write-ColorOutput "Extension cleanup completed but authentication still requires attention" -Color "Yellow"
-            }
         }
-        if ($LASTEXITCODE -ne 0) {
-            Write-ColorOutput "Requesting Microsoft Graph consent..." -Color "Yellow"
-            az login --scope https://graph.microsoft.com/.default --allow-no-subscriptions
-            if ($LASTEXITCODE -ne 0) { throw "Failed to acquire Microsoft Graph token" }
+        catch {
+            Write-ColorOutput "Warning: Could not validate permissions. Proceeding with deployment." -Color "Yellow"
         }
+        
+        Write-ColorOutput "Azure authentication validation complete!" -Color "Green"
+    }
+
+    # Perform Azure authentication unless explicitly skipped
+    if (-not $SkipLogin) {
+        Initialize-AzureAuthentication
     }
 
     # Get user inputs
