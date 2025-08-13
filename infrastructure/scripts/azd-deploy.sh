@@ -272,8 +272,22 @@ EOF
     
     # Save deployment state for future reference
     DEPLOYMENT_STATE_FILE=".azure/environments/$ENVIRONMENT/.azure-deployment-state.json"
+    SAFE_STATE_FILE=".azure/environments/$ENVIRONMENT/.azure-deployment-state-safe.json"
+    
+    # Save full state (with sensitive data, ignored by git)
     echo "$DEPLOYMENT_OUTPUT" > "$DEPLOYMENT_STATE_FILE"
-    print_message "$GREEN" "Deployment state saved to: $DEPLOYMENT_STATE_FILE"
+    
+    # Create sanitized state without sensitive connection strings
+    if command_exists jq; then
+        echo "$DEPLOYMENT_OUTPUT" | jq 'del(.connectionString)' > "$SAFE_STATE_FILE"
+        print_message "$GREEN" "Deployment state saved to: $DEPLOYMENT_STATE_FILE"
+        print_message "$GREEN" "Sanitized state saved to: $SAFE_STATE_FILE (safe to commit)"
+    else
+        # Fallback if jq is not available - save full state but warn
+        echo "$DEPLOYMENT_OUTPUT" > "$SAFE_STATE_FILE"
+        print_message "$YELLOW" "jq not found - sanitized state may contain sensitive data"
+        print_message "$GREEN" "Deployment state saved to: $DEPLOYMENT_STATE_FILE"
+    fi
     
     # Parse deployment outputs
     if command_exists jq; then
@@ -302,8 +316,20 @@ deploy_application() {
     
     # Deploy application if we have the deployment state
     DEPLOYMENT_STATE_FILE=".azure/environments/$ENVIRONMENT/.azure-deployment-state.json"
-    if [ -f "$DEPLOYMENT_STATE_FILE" ] && command_exists jq; then
-        WEB_APP_NAME=$(jq -r '.webAppName.value' "$DEPLOYMENT_STATE_FILE")
+    SAFE_STATE_FILE=".azure/environments/$ENVIRONMENT/.azure-deployment-state-safe.json"
+    
+    # Use full state file if available, otherwise use safe state file
+    STATE_FILE_TO_USE=""
+    if [ -f "$DEPLOYMENT_STATE_FILE" ]; then
+        STATE_FILE_TO_USE="$DEPLOYMENT_STATE_FILE"
+        print_message "$BLUE" "Using full deployment state file"
+    elif [ -f "$SAFE_STATE_FILE" ]; then
+        STATE_FILE_TO_USE="$SAFE_STATE_FILE"
+        print_message "$BLUE" "Using sanitized deployment state file"
+    fi
+    
+    if [ -n "$STATE_FILE_TO_USE" ] && command_exists jq; then
+        WEB_APP_NAME=$(jq -r '.webAppName.value' "$STATE_FILE_TO_USE")
         
         if [ "$WEB_APP_NAME" != "null" ] && [ -n "$WEB_APP_NAME" ]; then
             print_message "$BLUE" "Deploying to App Service: $WEB_APP_NAME"

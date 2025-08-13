@@ -150,6 +150,7 @@ vite.config.ts.timestamp-*
 .azure/.env
 !.azure/environments/*/.env
 !.azure/environments/*/config.json
+!.azure/environments/*/.azure-deployment-state-safe.json
 !.azure/README.md
 
 # Temporary deployment files
