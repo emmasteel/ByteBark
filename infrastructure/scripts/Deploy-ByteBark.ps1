@@ -511,13 +511,7 @@ try {
     az keyvault secret set --vault-name $keyVaultName --name "azure-ad-client-secret" --value $clientSecret
     az keyvault secret set --vault-name $keyVaultName --name "azure-ad-tenant-id" --value $tenantId
 
-    # Get and set other service secrets
-    $openAiKey = az cognitiveservices account keys list --name $outputs.openAiServiceName.value --resource-group $resourceGroupName --query "key1" -o tsv
-    az keyvault secret set --vault-name $keyVaultName --name "openai-api-key" --value $openAiKey
-
-    $cosmosKeys = az cosmosdb keys list --name $outputs.cosmosDbAccountName.value --resource-group $resourceGroupName
-    $cosmosKey = ($cosmosKeys | ConvertFrom-Json).primaryMasterKey
-    az keyvault secret set --vault-name $keyVaultName --name "cosmos-db-key" --value $cosmosKey
+    # Note: OpenAI and Cosmos DB secrets are now automatically stored in Key Vault by the Bicep templates
 
     # Restart web app to pick up new configuration
     Write-ColorOutput "`nRestarting web application..." -Color "Yellow"

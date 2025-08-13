@@ -4,11 +4,13 @@
 param keyVaultName string
 param location string
 param tags object
+
 param adminEmail string
 @description('Enable purge protection (irreversible once enabled). Leave false to omit setting.')
 param purgeProtectionEnabled bool = false
 @description('Soft delete retention in days (soft delete is always enabled).')
 param softDeleteRetentionDays int = 90
+
 
 // Variables
 var tenantId = subscription().tenantId
@@ -51,22 +53,8 @@ resource sessionSecret 'Microsoft.KeyVault/vaults/secrets@2023-07-01' = {
   }
 }
 
-// Placeholder secrets that will be populated by the deployment script
-resource openAiKeyPlaceholder 'Microsoft.KeyVault/vaults/secrets@2023-07-01' = {
-  parent: keyVault
-  name: 'openai-api-key'
-  properties: {
-    value: 'placeholder-will-be-updated-by-script'
-  }
-}
-
-resource cosmosDbKeyPlaceholder 'Microsoft.KeyVault/vaults/secrets@2023-07-01' = {
-  parent: keyVault
-  name: 'cosmos-db-key'
-  properties: {
-    value: 'placeholder-will-be-updated-by-script'
-  }
-}
+// Note: OpenAI and Cosmos DB secrets are now created directly by their respective modules
+// Azure AD secrets are still created as placeholders and updated by deployment scripts
 
 resource azureAdClientIdPlaceholder 'Microsoft.KeyVault/vaults/secrets@2023-07-01' = {
   parent: keyVault

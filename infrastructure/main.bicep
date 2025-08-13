@@ -122,10 +122,15 @@ module openAiService 'modules/openai.bicep' = {
     location: location
     tags: tags
     environmentName: environmentName
+
+    keyVaultName: keyVaultName
+
     chatModelVersion: chatModelVersion
     embeddingsModelName: embeddingsModelName
     embeddingsModelVersion: embeddingsModelVersion
+
   }
+  dependsOn: [keyVault]
 }
 
 // Deploy Cosmos DB
@@ -136,8 +141,13 @@ module cosmosDb 'modules/cosmosdb.bicep' = {
     location: location
     tags: tags
     environmentName: environmentName
+
+    keyVaultName: keyVaultName
+
     enableFreeTier: cosmosFreeTierEnabled
+
   }
+  dependsOn: [keyVault]
 }
 
 // Deploy Key Vault for storing secrets
@@ -147,7 +157,6 @@ module keyVault 'modules/keyvault.bicep' = {
     keyVaultName: keyVaultName
     location: location
     tags: tags
-    adminEmail: adminEmail
   }
 }
 
@@ -173,9 +182,7 @@ module appService 'modules/appservice.bicep' = {
     tags: tags
     environmentName: environmentName
     cosmosDbEndpoint: cosmosDb.outputs.endpoint
-    cosmosDbKey: cosmosDb.outputs.primaryKey
     openAiEndpoint: openAiService.outputs.endpoint
-    openAiKey: openAiService.outputs.key
     appConfigConnectionString: appConfig.outputs.connectionString
     keyVaultName: keyVault.outputs.keyVaultName
   }
@@ -187,7 +194,6 @@ module adAppRegistration 'modules/ad-app.bicep' = {
   params: {
     appName: '${resourcePrefix}-bytebark-${uniqueSuffix}'
     webAppUrl: appService.outputs.webAppUrl
-    environmentName: environmentName
   }
 }
 

@@ -3,7 +3,6 @@
 // Parameters
 param appName string
 param webAppUrl string
-param environmentName string
 
 // Note: This template creates the AD app registration structure
 // The actual registration needs to be done via Azure CLI/PowerShell 

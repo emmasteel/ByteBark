@@ -119,5 +119,12 @@ resource uiTitle 'Microsoft.AppConfiguration/configurationStores/keyValues@2023-
 // Outputs
 output appConfigName string = appConfiguration.name
 output endpoint string = appConfiguration.properties.endpoint
+
+@description('App Configuration connection string - used for connecting to centralized configuration')
+@secure()
+output connectionString string = appConfiguration.listKeys().value[0].connectionString
+output resourceId string = appConfiguration.id
+
 output connectionString string = listKeys(appConfiguration.id, '2023-03-01').value[0].connectionString
 output resourceId string = appConfiguration.id
+
