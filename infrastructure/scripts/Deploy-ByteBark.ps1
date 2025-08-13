@@ -22,6 +22,9 @@
 .PARAMETER ResourcePrefix
     Prefix for resource names (3-8 characters). Default: bytebark
 
+.PARAMETER TenantId
+    Optional. Azure tenant ID (GUID). Default: null
+
 .PARAMETER SkipLogin
     Skip Azure login if already authenticated
 
@@ -46,7 +49,28 @@ param(
     [string]$ResourcePrefix = "bytebark",
     
     [Parameter()]
-    [switch]$SkipLogin
+    [ValidatePattern("^[0-9a-fA-F-]{36}$")]
+    [string]$TenantId,
+    
+    [Parameter()]
+    [ValidatePattern("^[0-9a-fA-F-]{36}$")]
+    [string]$SubscriptionId,
+    
+    [Parameter()]
+    [switch]$SkipLogin,
+
+    [Parameter()]
+    [ValidateSet("browser","sp","managed")]
+    [string]$AuthMode = "browser",
+
+    [Parameter()]
+    [string]$ClientId,
+
+    [Parameter()]
+    [string]$ClientSecret,
+
+    [Parameter()]
+    [string]$ClientCertificatePath
 )
 
 # Set error action preference
@@ -161,8 +185,71 @@ try {
     Validate-AzExtensions
     # ------------------------------------------------------------------------
 
+    function Invoke-AzLogin {
+        param(
+            [string]$Mode,
+            [string]$TenantIdParam,
+            [string]$SubscriptionParam
+        )
+        switch ($Mode) {
+            'sp' {
+                if (-not $ClientId) { throw "ClientId is required for AuthMode=sp" }
+                if (-not $TenantIdParam) { throw "TenantId is required for AuthMode=sp" }
+                $args = @("login","--service-principal","-u",$ClientId,"--tenant",$TenantIdParam,"--allow-no-subscriptions")
+                if ($ClientSecret) { $args += @("-p",$ClientSecret) }
+                elseif ($ClientCertificatePath) { $args += @("-p",$ClientCertificatePath) }
+                else { throw "Provide ClientSecret or ClientCertificatePath for AuthMode=sp" }
+                az @args | Out-Null
+            }
+            'managed' {
+                az login --identity --allow-no-subscriptions | Out-Null
+            }
+            'browser' {
+                $args = @("login","--allow-no-subscriptions")
+                if ($TenantIdParam) { $args += @("--tenant",$TenantIdParam) }
+                az @args | Out-Null
+            }
+            default {
+                Write-ColorOutput "AuthMode 'devicecode' is not supported here; falling back to browser login..." -Color "Yellow"
+                $args = @("login","--allow-no-subscriptions")
+                if ($TenantIdParam) { $args += @("--tenant",$TenantIdParam) }
+                az @args | Out-Null
+            }
+        }
+        if ($LASTEXITCODE -ne 0) { throw "Azure login failed ($Mode)" }
+        if ($SubscriptionParam) {
+            az account set --subscription $SubscriptionParam | Out-Null
+            if ($LASTEXITCODE -ne 0) { throw "Failed to set subscription" }
+        }
+    }
+
+    function Ensure-GraphAccess {
+        param([string]$TenantIdParam)
+        # Try to fetch a Graph token; if it fails, request consent/login for Graph
+        az account get-access-token --resource-type ms-graph -o none 2>$null
+        if ($LASTEXITCODE -ne 0) {
+            Write-ColorOutput "Acquiring Microsoft Graph consent..." -Color "Yellow"
+            switch ($AuthMode) {
+                'sp' {
+                    # Refresh SP login to ensure Graph token availability
+                    Invoke-AzLogin -Mode $AuthMode -TenantIdParam $TenantIdParam -SubscriptionParam $SubscriptionId
+                }
+                'managed' {
+                    Invoke-AzLogin -Mode $AuthMode -TenantIdParam $TenantIdParam -SubscriptionParam $SubscriptionId
+                }
+                default {
+                    # Browser login with Graph scope
+                    $args = @("login","--allow-no-subscriptions","--scope","https://graph.microsoft.com/.default")
+                    if ($TenantIdParam) { $args += @("--tenant",$TenantIdParam) }
+                    az @args | Out-Null
+                    if ($LASTEXITCODE -ne 0) { throw "Failed to acquire Microsoft Graph consent" }
+                }
+            }
+        }
+    }
+
     # Enhanced Azure Authentication Function
-    function Initialize-AzureAuthentication {
+    function Initialize-AzureAuthentication($TenantIdParam) {
         Write-ColorOutput "Validating Azure authentication..." -Color "Yellow"
         
         # Check if user is authenticated
@@ -177,11 +264,8 @@ try {
             Write-ColorOutput "Using subscription: $subscriptionName" -Color "Green"
         }
         catch {
-            Write-ColorOutput "Not authenticated. Initiating Azure login..." -Color "Yellow"
-            az login --use-device-code
-            if ($LASTEXITCODE -ne 0) {
-                throw "Azure login failed"
-            }
+            Write-ColorOutput "Not authenticated. Initiating Azure login ($AuthMode)..." -Color "Yellow"
+            Invoke-AzLogin -Mode $AuthMode -TenantIdParam $TenantIdParam -SubscriptionParam $SubscriptionId
             Write-ColorOutput "Azure login successful!" -Color "Green"
         }
         
@@ -189,17 +273,17 @@ try {
         Write-ColorOutput "Validating authentication token..." -Color "Yellow"
         try {
             az account list-locations -o none 2>$null
-            if ($LASTEXITCODE -ne 0) {
-                throw "Token expired"
-            }
+            if ($LASTEXITCODE -ne 0) { throw "Token expired" }
         }
         catch {
-            Write-ColorOutput "Authentication token expired. Re-authenticating..." -Color "Yellow"
-            az login --use-device-code
+            Write-ColorOutput "Token expired – attempting silent refresh..." -Color "Yellow"
+            $tokenArgs = @("--resource", "https://management.azure.com/")
+            if ($TenantIdParam) { $tokenArgs += @("--tenant", $TenantIdParam) }
+            az account get-access-token @tokenArgs -o none 2>$null
             if ($LASTEXITCODE -ne 0) {
-                throw "Re-authentication failed"
+                Write-ColorOutput "Silent refresh failed – re-logging in ($AuthMode)..." -Color Yellow
+                Invoke-AzLogin -Mode $AuthMode -TenantIdParam $TenantIdParam -SubscriptionParam $SubscriptionId
             }
-            Write-ColorOutput "Re-authentication successful!" -Color "Green"
         }
         
         # Ensure Microsoft Graph permissions
@@ -212,7 +296,9 @@ try {
         }
         catch {
             Write-ColorOutput "Microsoft Graph permissions required. Requesting consent..." -Color "Yellow"
-            az login --scope https://graph.microsoft.com/.default --allow-no-subscriptions
+            $graphArgs = @("--scope", "https://graph.microsoft.com/.default", "--allow-no-subscriptions")
+            if ($TenantIdParam) { $graphArgs += @("--tenant", $TenantIdParam) }
+            az login @graphArgs
             if ($LASTEXITCODE -ne 0) {
                 throw "Failed to acquire Microsoft Graph permissions. This is required for Azure AD operations."
             }
@@ -247,7 +333,7 @@ try {
 
     # Perform Azure authentication unless explicitly skipped
     if (-not $SkipLogin) {
-        Initialize-AzureAuthentication
+        Initialize-AzureAuthentication $TenantId
     }
 
     # Get user inputs
@@ -285,17 +371,37 @@ try {
         return $value -match "^[^\s@]+@[^\s@]+\.[^\s@]+$"
     }
 
-    # Subscription selection
-    Write-ColorOutput "`nSelect Azure Subscription:" -Color "Yellow"
-    $subscriptions = az account list --query "[].{name:name, id:id, isDefault:isDefault}" -o table
-    Write-Output $subscriptions
-    
-    $subscriptionId = Get-UserInput -Prompt "Enter subscription ID (or press Enter for default)"
-    if (-not [string]::IsNullOrWhiteSpace($subscriptionId)) {
-        az account set --subscription $subscriptionId
-        if ($LASTEXITCODE -ne 0) {
-            throw "Failed to set subscription"
+    # Cosmos DB tier selection (standard/free)
+    $cosmosTier = Get-UserInput -Prompt "Cosmos DB tier (standard/free)" -Default "standard" -Validation {
+        param($value)
+        return @('standard','free') -contains $value.ToLower()
+    }
+    $cosmosFreeTier = ($cosmosTier.ToLower() -eq 'free')
+    $cosmosFreeTierLiteral = if ($cosmosFreeTier) { 'true' } else { 'false' }
+
+    # Subscription selection (skipped when -SubscriptionId supplied)
+    if (-not $SubscriptionId) {
+        Write-ColorOutput "`nSelect Azure Subscription:" -Color "Yellow"
+        try {
+            $subArgs = @("account","list","--query","[].{name:name, id:id, isDefault:isDefault}","-o","table")
+            if ($TenantId) { $subArgs += @("--tenant",$TenantId) }
+            $subscriptions = az @subArgs
+        } catch {
+            $subscriptions = $null   # gracefully handle CLI crashes
         }
+
+        if (-not $subscriptions -or [string]::IsNullOrWhiteSpace($subscriptions)) {
+            Write-ColorOutput "No subscriptions detected. Please supply one manually." -Color Yellow
+            $SubscriptionId = Get-UserInput -Prompt "Enter Azure subscription ID"
+        } else {
+            Write-Output $subscriptions
+            $SubscriptionId = Get-UserInput -Prompt "Enter subscription ID (or press Enter for default)"
+        }
+    }
+
+    if ($SubscriptionId) {
+        az account set --subscription $SubscriptionId
+        if ($LASTEXITCODE -ne 0) { throw "Failed to set subscription" }
     }
 
     # Create or verify resource group
@@ -323,7 +429,8 @@ try {
         "environmentName=$Environment",
         "location=$Location",
         "resourcePrefix=$ResourcePrefix",
-        "adminEmail=$adminEmail"
+        "adminEmail=$adminEmail",
+        "cosmosFreeTierEnabled=$cosmosFreeTierLiteral"
     )
 
     # Execute deployment
@@ -343,17 +450,20 @@ try {
 
     # Create Azure AD App Registration
     Write-ColorOutput "`nCreating Azure AD App Registration..." -Color "Yellow"
-    
+    # Ensure Graph token/consent right before Graph operations
+    Ensure-GraphAccess $TenantId
+
     $appName = "$ResourcePrefix-bytebark-app"
     $webAppUrl = $outputs.webAppUrl.value
     $redirectUri = "$webAppUrl/auth/callback"
     
     # Check if app already exists
+    Ensure-GraphAccess $TenantId
     $existingApp = az ad app list --display-name $appName --query "[0].appId" -o tsv
     
     if ([string]::IsNullOrWhiteSpace($existingApp)) {
         Write-ColorOutput "Creating new Azure AD app registration..." -Color "Green"
-        
+        Ensure-GraphAccess $TenantId
         # Create the app registration
         $appId = az ad app create `
             --display-name $appName `
@@ -380,7 +490,7 @@ try {
     } else {
         Write-ColorOutput "Using existing Azure AD app registration..." -Color "Green"
         $appId = $existingApp
-        
+        Ensure-GraphAccess $TenantId
         # Reset client secret
         $clientSecret = az ad app credential reset --id $appId --query "password" -o tsv
         if ($LASTEXITCODE -ne 0) {
@@ -447,7 +557,7 @@ try {
     Write-ColorOutput '- Ensure you have the latest Azure CLI installed'                     -Color White
     Write-ColorOutput '- Verify you have Owner or Contributor permissions on the subscription' -Color White
     Write-ColorOutput '- Check that the selected region supports all required services'      -Color White
-    Write-ColorOutput '- For authentication issues, run: az login --use-device-code'         -Color White
+    Write-ColorOutput '- For authentication issues, run: az login --tenant <TENANT_ID>'      -Color White
     Write-ColorOutput '- If Azure CLI extensions are corrupted, delete %USERPROFILE%\.azure\cliextensions' -Color White
     Write-ColorOutput '- Restart PowerShell or Command Prompt after fixing Azure CLI issues' -Color White
     

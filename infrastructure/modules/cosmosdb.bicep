@@ -5,7 +5,12 @@ param accountName string
 param location string
 param tags object
 param environmentName string
+
 param keyVaultName string
+
+@description('Enable Azure Cosmos DB Free Tier (not supported on some subscriptions)')
+param enableFreeTier bool = false
+
 
 // Variables
 var databaseName = 'bytebark'
@@ -33,7 +38,7 @@ resource cosmosDbAccount 'Microsoft.DocumentDB/databaseAccounts@2023-04-15' = {
     databaseAccountOfferType: 'Standard'
     enableAutomaticFailover: false
     enableMultipleWriteLocations: false
-    enableFreeTier: environmentName == 'dev'
+    enableFreeTier: enableFreeTier
     publicNetworkAccess: 'Enabled'
     networkAclBypass: 'AzureServices'
     capabilities: [

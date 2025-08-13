@@ -5,6 +5,13 @@ param keyVaultName string
 param location string
 param tags object
 
+param adminEmail string
+@description('Enable purge protection (irreversible once enabled). Leave false to omit setting.')
+param purgeProtectionEnabled bool = false
+@description('Soft delete retention in days (soft delete is always enabled).')
+param softDeleteRetentionDays int = 90
+
+
 // Variables
 var tenantId = subscription().tenantId
 
@@ -27,9 +34,10 @@ resource keyVault 'Microsoft.KeyVault/vaults@2023-07-01' = {
       defaultAction: 'Allow'
       bypass: 'AzureServices'
     }
-    enableSoftDelete: true
-    softDeleteRetentionInDays: 90
-    enablePurgeProtection: false  // Disabled to allow easier cleanup in dev/staging
+    // Soft delete is always enabled by the platform; configure retention only.
+    softDeleteRetentionInDays: softDeleteRetentionDays
+    // Only set purge protection when explicitly enabled; cannot be disabled once set.
+    enablePurgeProtection: purgeProtectionEnabled ? true : null
   }
 }
 

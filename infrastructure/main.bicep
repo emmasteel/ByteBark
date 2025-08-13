@@ -59,6 +59,37 @@ param tags object = {
   CostCenter: 'Demo'
 }
 
+@description('Version for the gpt-35-turbo deployment (use 1106 or 0125).')
+param chatModelVersion string = '0125'
+
+@description('Embeddings model name (v3 family).')
+param embeddingsModelName string = 'text-embedding-3-small'
+
+@description('Embeddings model version.')
+param embeddingsModelVersion string = '1'
+
+@description('Enable Azure Cosmos DB Free Tier (not supported on some subscriptions)')
+param cosmosFreeTierEnabled bool = false
+
+@description('App Configuration SKU')
+@allowed(['Free','Standard'])
+param appConfigSku string = 'Standard'
+
+@description('Existing Log Analytics workspace resource ID. Leave empty to create one.')
+param logAnalyticsWorkspaceId string = ''
+
+@description('Workspace name used when creating a new Log Analytics workspace (ignored if logAnalyticsWorkspaceId is set).')
+param logAnalyticsWorkspaceName string = ''
+
+@description('Resource group name for the Log Analytics workspace when creating it. Defaults to current RG if empty.')
+param logAnalyticsWorkspaceResourceGroup string = ''
+
+@description('SKU for the Log Analytics workspace (when creating).')
+param logAnalyticsSku string = 'PerGB2018'
+
+@description('Retention in days for the Log Analytics workspace (when creating).')
+param logAnalyticsRetentionDays int = 30
+
 // Variables
 var uniqueSuffix = substring(uniqueString(resourceGroup().id), 0, 6)
 var appServicePlanName = '${resourcePrefix}-asp-${uniqueSuffix}'
@@ -67,6 +98,21 @@ var cosmosDbName = '${resourcePrefix}-cosmos-${uniqueSuffix}'
 var openAiName = '${resourcePrefix}-openai-${uniqueSuffix}'
 var appConfigName = '${resourcePrefix}-config-${uniqueSuffix}'
 var keyVaultName = '${resourcePrefix}-kv-${uniqueSuffix}'
+var lawNameEffective = empty(logAnalyticsWorkspaceName) ? '${resourcePrefix}-law-${uniqueSuffix}' : logAnalyticsWorkspaceName
+var lawRgEffective = empty(logAnalyticsWorkspaceResourceGroup) ? resourceGroup().name : logAnalyticsWorkspaceResourceGroup
+
+// Optionally deploy a Log Analytics workspace (can be in a different RG if required by policy)
+module logAnalytics 'modules/loganalytics.bicep' = if (empty(logAnalyticsWorkspaceId)) {
+  name: 'loganalytics-deployment'
+  scope: resourceGroup(lawRgEffective)
+  params: {
+    workspaceName: lawNameEffective
+    location: location
+    tags: tags
+    sku: logAnalyticsSku
+    retentionInDays: logAnalyticsRetentionDays
+  }
+}
 
 // Deploy Azure OpenAI Service
 module openAiService 'modules/openai.bicep' = {
@@ -76,7 +122,13 @@ module openAiService 'modules/openai.bicep' = {
     location: location
     tags: tags
     environmentName: environmentName
+
     keyVaultName: keyVaultName
+
+    chatModelVersion: chatModelVersion
+    embeddingsModelName: embeddingsModelName
+    embeddingsModelVersion: embeddingsModelVersion
+
   }
   dependsOn: [keyVault]
 }
@@ -89,7 +141,11 @@ module cosmosDb 'modules/cosmosdb.bicep' = {
     location: location
     tags: tags
     environmentName: environmentName
+
     keyVaultName: keyVaultName
+
+    enableFreeTier: cosmosFreeTierEnabled
+
   }
   dependsOn: [keyVault]
 }
@@ -112,6 +168,7 @@ module appConfig 'modules/appconfig.bicep' = {
     location: location
     tags: tags
     environmentName: environmentName
+    appConfigSku: appConfigSku
   }
 }
 
@@ -149,4 +206,5 @@ output openAiServiceName string = openAiName
 output appConfigName string = appConfigName
 output keyVaultName string = keyVaultName
 output azureAdClientId string = adAppRegistration.outputs.clientId
+output logAnalyticsWorkspaceIdOut string = empty(logAnalyticsWorkspaceId) ? logAnalytics.outputs.workspaceId : logAnalyticsWorkspaceId
 output deploymentComplete string = 'ByteBark infrastructure deployed successfully! Visit ${appService.outputs.webAppUrl} to access your application.'
