@@ -157,6 +157,7 @@ module keyVault 'modules/keyvault.bicep' = {
     keyVaultName: keyVaultName
     location: location
     tags: tags
+    adminEmail: adminEmail
   }
 }
 
