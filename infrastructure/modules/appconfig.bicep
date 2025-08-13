@@ -5,7 +5,7 @@ param tags object
 @allowed(['Free','Standard'])
 param appConfigSku string = 'Standard'
 
-resource appConfig 'Microsoft.AppConfiguration/configurationStores@2023-03-01' = {
+resource appConfig 'Microsoft.AppConfiguration/configurationStores@2024-06-01' = {
   name: appConfigName
   location: location
   sku: {
@@ -14,6 +14,5 @@ resource appConfig 'Microsoft.AppConfiguration/configurationStores@2023-03-01' =
   tags: tags
 }
 
-@secure()
-output connectionString string = appConfig.listKeys().value[0].connectionString
+output connectionString string = listKeys(appConfig.id, '2024-06-01').value[0].connectionString
 

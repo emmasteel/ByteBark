@@ -116,6 +116,35 @@ function Get-UserInput {
     return $input
 }
 
+function Select-Subscription {
+    param([string]$TenantIdParam)
+    Write-ColorOutput "`nSelect Azure Subscription:" -Color "Yellow"
+    $args = @("account","list","-o","json")
+    if ($TenantIdParam) { $args += @("--tenant",$TenantIdParam) }
+    $json = az @args 2>$null
+    if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($json)) { return $null }
+    $subs = $json | ConvertFrom-Json
+    if (-not $subs -or $subs.Count -eq 0) { return $null }
+    for ($i = 0; $i -lt $subs.Count; $i++) {
+        $isDef = if ($subs[$i].isDefault) { " (default)" } else { "" }
+        Write-Host ("[{0}] {1}  {2}{3}" -f ($i+1), $subs[$i].name, $subs[$i].id, $isDef)
+    }
+    $answer = Read-Host "Enter number, subscription ID, or name [default]"
+    if ([string]::IsNullOrWhiteSpace($answer)) {
+        $sel = $subs | Where-Object { $_.isDefault } | Select-Object -First 1
+        if (-not $sel) { $sel = $subs | Select-Object -First 1 }
+        return $sel.id
+    }
+    if ($answer -as [int]) {
+        $idx = [int]$answer
+        if ($idx -ge 1 -and $idx -le $subs.Count) { return $subs[$idx-1].id }
+    }
+    $match = $subs | Where-Object { $_.id -eq $answer -or $_.name -eq $answer } | Select-Object -First 1
+    if ($match) { return $match.id }
+    Write-ColorOutput "Input not recognised. Please try again." -Color Yellow
+    return Select-Subscription -TenantIdParam $TenantIdParam
+}
+
 # Display banner
 Write-ColorOutput @"
 
@@ -225,26 +254,39 @@ try {
 
     function Ensure-GraphAccess {
         param([string]$TenantIdParam)
-        # Try to fetch a Graph token; if it fails, request consent/login for Graph
-        az account get-access-token --resource-type ms-graph -o none 2>$null
-        if ($LASTEXITCODE -ne 0) {
-            Write-ColorOutput "Acquiring Microsoft Graph consent..." -Color "Yellow"
-            switch ($AuthMode) {
-                'sp' {
-                    # Refresh SP login to ensure Graph token availability
-                    Invoke-AzLogin -Mode $AuthMode -TenantIdParam $TenantIdParam -SubscriptionParam $SubscriptionId
-                }
-                'managed' {
-                    Invoke-AzLogin -Mode $AuthMode -TenantIdParam $TenantIdParam -SubscriptionParam $SubscriptionId
-                }
-                default {
-                    # Browser login with Graph scope
-                    $args = @("login","--allow-no-subscriptions","--scope","https://graph.microsoft.com/.default")
-                    if ($TenantIdParam) { $args += @("--tenant",$TenantIdParam) }
-                    az @args | Out-Null
-                    if ($LASTEXITCODE -ne 0) { throw "Failed to acquire Microsoft Graph consent" }
+        if (-not $script:GraphReady) {
+            # Prefer v2 scope flow; some tenants reject resource-type ms-graph
+            az account get-access-token --scope "https://graph.microsoft.com/.default" -o none 2>$null
+            if ($LASTEXITCODE -ne 0) {
+                Write-ColorOutput "Acquiring Microsoft Graph consent..." -Color "Yellow"
+                switch ($AuthMode) {
+                    'sp' {
+                        # SP/Managed must already have directory permissions granted
+                        az account get-access-token --scope "https://graph.microsoft.com/.default" -o none 2>$null
+                        if ($LASTEXITCODE -ne 0) {
+                            $hint = "az login --service-principal -u $ClientId -p <secret-or-cert> --tenant $TenantIdParam --allow-no-subscriptions"
+                            throw "Graph consent required for service principal. Ensure required Graph app permissions and admin consent. Try: $hint"
+                        }
+                    }
+                    'managed' {
+                        az account get-access-token --scope "https://graph.microsoft.com/.default" -o none 2>$null
+                        if ($LASTEXITCODE -ne 0) { throw "Managed identity lacks Graph permissions required for app registration." }
+                    }
+                    default {
+                        $args = @("login","--allow-no-subscriptions","--scope","https://graph.microsoft.com/.default")
+                        if ($TenantIdParam) { $args += @("--tenant",$TenantIdParam) }
+                        az @args | Out-Null
+                        if ($LASTEXITCODE -ne 0) {
+                            $tenantPart = if ($TenantIdParam) { "--tenant $TenantIdParam " } else { "" }
+                            throw "Graph consent not granted. Please run: az login ${tenantPart}--allow-no-subscriptions --scope https://graph.microsoft.com/.default"
+                        }
+                        # Verify token now present
+                        az account get-access-token --scope "https://graph.microsoft.com/.default" -o none 2>$null
+                        if ($LASTEXITCODE -ne 0) { throw "Failed to acquire Microsoft Graph access token after login." }
+                    }
                 }
             }
+            $script:GraphReady = $true
         }
     }
 
@@ -286,24 +328,8 @@ try {
             }
         }
         
-        # Ensure Microsoft Graph permissions
-        Write-ColorOutput "Ensuring Microsoft Graph permissions..." -Color "Yellow"
-        try {
-            az account get-access-token --resource-type ms-graph -o none 2>$null
-            if ($LASTEXITCODE -ne 0) {
-                throw "Graph token needed"
-            }
-        }
-        catch {
-            Write-ColorOutput "Microsoft Graph permissions required. Requesting consent..." -Color "Yellow"
-            $graphArgs = @("--scope", "https://graph.microsoft.com/.default", "--allow-no-subscriptions")
-            if ($TenantIdParam) { $graphArgs += @("--tenant", $TenantIdParam) }
-            az login @graphArgs
-            if ($LASTEXITCODE -ne 0) {
-                throw "Failed to acquire Microsoft Graph permissions. This is required for Azure AD operations."
-            }
-            Write-ColorOutput "Microsoft Graph permissions acquired!" -Color "Green"
-        }
+        # Ensure Microsoft Graph permissions (v2 scope)
+        Ensure-GraphAccess $TenantIdParam
         
         # Validate deployment permissions
         Write-ColorOutput "Validating deployment permissions..." -Color "Yellow"
@@ -381,21 +407,12 @@ try {
 
     # Subscription selection (skipped when -SubscriptionId supplied)
     if (-not $SubscriptionId) {
-        Write-ColorOutput "`nSelect Azure Subscription:" -Color "Yellow"
-        try {
-            $subArgs = @("account","list","--query","[].{name:name, id:id, isDefault:isDefault}","-o","table")
-            if ($TenantId) { $subArgs += @("--tenant",$TenantId) }
-            $subscriptions = az @subArgs
-        } catch {
-            $subscriptions = $null   # gracefully handle CLI crashes
-        }
-
-        if (-not $subscriptions -or [string]::IsNullOrWhiteSpace($subscriptions)) {
+        $selectedId = Select-Subscription -TenantIdParam $TenantId
+        if ([string]::IsNullOrWhiteSpace($selectedId)) {
             Write-ColorOutput "No subscriptions detected. Please supply one manually." -Color Yellow
             $SubscriptionId = Get-UserInput -Prompt "Enter Azure subscription ID"
         } else {
-            Write-Output $subscriptions
-            $SubscriptionId = Get-UserInput -Prompt "Enter subscription ID (or press Enter for default)"
+            $SubscriptionId = $selectedId
         }
     }
 
@@ -477,6 +494,7 @@ try {
         }
 
         # Create service principal
+        Ensure-GraphAccess $TenantId
         az ad sp create --id $appId
         if ($LASTEXITCODE -ne 0) {
             Write-ColorOutput "Warning: Failed to create service principal" -Color "Yellow"
