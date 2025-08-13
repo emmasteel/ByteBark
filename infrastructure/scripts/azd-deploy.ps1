@@ -275,8 +275,22 @@ function Start-InfrastructureDeployment {
     
     # Save deployment state
     $deploymentStateFile = ".azure\environments\$Environment\.azure-deployment-state.json"
+    $safeStateFile = ".azure\environments\$Environment\.azure-deployment-state-safe.json"
+    
+    # Save full state (with sensitive data, ignored by git)
     $deploymentOutput | Out-File -FilePath $deploymentStateFile -Encoding UTF8
-    Write-Success "Deployment state saved to: $deploymentStateFile"
+    
+    # Create sanitized state without sensitive connection strings
+    if (Test-CommandExists "jq") {
+        $deploymentOutput | jq 'del(.connectionString)' | Out-File -FilePath $safeStateFile -Encoding UTF8
+        Write-Success "Deployment state saved to: $deploymentStateFile"
+        Write-Success "Sanitized state saved to: $safeStateFile (safe to commit)"
+    } else {
+        # Fallback if jq is not available - save full state but warn
+        $deploymentOutput | Out-File -FilePath $safeStateFile -Encoding UTF8
+        Write-Warning "jq not found - sanitized state may contain sensitive data"
+        Write-Success "Deployment state saved to: $deploymentStateFile"
+    }
     
     # Parse deployment outputs
     if (Test-CommandExists "jq") {
@@ -303,8 +317,20 @@ function Start-ApplicationDeployment {
     
     # Deploy application if we have deployment state
     $deploymentStateFile = ".azure\environments\$Environment\.azure-deployment-state.json"
-    if ((Test-Path $deploymentStateFile) -and (Test-CommandExists "jq")) {
-        $webAppName = Get-Content $deploymentStateFile | jq -r '.webAppName.value'
+    $safeStateFile = ".azure\environments\$Environment\.azure-deployment-state-safe.json"
+    
+    # Use full state file if available, otherwise use safe state file
+    $stateFileToUse = ""
+    if (Test-Path $deploymentStateFile) {
+        $stateFileToUse = $deploymentStateFile
+        Write-Info "Using full deployment state file"
+    } elseif (Test-Path $safeStateFile) {
+        $stateFileToUse = $safeStateFile
+        Write-Info "Using sanitized deployment state file"
+    }
+    
+    if (![string]::IsNullOrWhiteSpace($stateFileToUse) -and (Test-CommandExists "jq")) {
+        $webAppName = Get-Content $stateFileToUse | jq -r '.webAppName.value'
         
         if ($webAppName -ne "null" -and ![string]::IsNullOrWhiteSpace($webAppName)) {
             Write-Info "Deploying to App Service: $webAppName"

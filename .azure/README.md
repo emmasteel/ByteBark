@@ -65,9 +65,12 @@ This directory contains the Azure Developer CLI (azd) integration for ByteBark, 
 ## 🔧 How It Works
 
 ### State Management
-- **Deployment State**: Tracked in `.azure/environments/{env}/.azure-deployment-state.json`
-- **Resource Mapping**: Environment-specific resource names and URLs
-- **Incremental Updates**: Only changed resources are redeployed
+- **Deployment State**: Tracked in two files:
+  - `.azure/environments/{env}/.azure-deployment-state.json` (full state, git-ignored, contains sensitive data)
+  - `.azure/environments/{env}/.azure-deployment-state-safe.json` (sanitized state, git-tracked, safe to commit)
+- **Resource Mapping**: Environment-specific resource names and URLs (safe state)  
+- **Incremental Updates**: Only changed resources are redeployed using either state file
+- **Security**: Connection strings and secrets remain in full state file only
 
 ### Template Validation
 - Bicep templates are validated before deployment
@@ -143,9 +146,13 @@ Contains Azure Developer CLI specific settings:
 - Check resource group permissions
 
 ### State Management Issues
-- If deployment state becomes corrupted, delete `.azure-deployment-state.json`
-- Next deployment will recreate the state file
+- If deployment state becomes corrupted, delete both state files:
+  - `.azure/environments/{env}/.azure-deployment-state.json` 
+  - `.azure/environments/{env}/.azure-deployment-state-safe.json`
+- Next deployment will recreate both state files
 - Use `--provision-only` to rebuild infrastructure state
+- **Safe state files** (.azure-deployment-state-safe.json) are tracked in git and shared between team members
+- **Full state files** (.azure-deployment-state.json) contain sensitive data and remain local only
 
 ## 🔄 Migration from Traditional Deployment
 
