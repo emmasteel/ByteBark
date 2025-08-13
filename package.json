@@ -6,8 +6,10 @@
   "scripts": {
     "dev": "npm run server:dev",
     "server:dev": "nodemon src/server/server.ts",
-    "build": "npm run build:server",
+    "build": "npm run build:server && npm run build:client",
     "build:server": "tsc -p tsconfig.server.json",
+    "build:client": "npm run copy:client",
+    "copy:client": "cp -r src/client/public dist/",
     "start": "node dist/server.js",
     "setup": "npm install",
     "test": "jest",

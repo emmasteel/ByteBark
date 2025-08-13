@@ -22,8 +22,13 @@ app.use(session(authConfig.session));
 // Authentication context middleware (add auth status to all requests)
 app.use(addAuthContext);
 
-// Serve static files from the client public directory
-app.use(express.static(path.join(__dirname, '../client/public')));
+// Serve static files from the appropriate location
+// In development: src/client/public, In production: dist/public (after build)
+const publicPath = process.env.NODE_ENV === 'production' 
+  ? path.join(__dirname, 'public')  // dist/public when built
+  : path.join(__dirname, '../client/public');  // src/client/public when in dev
+
+app.use(express.static(publicPath));
 
 // Authentication routes (must come before protected routes)
 app.use('/auth', authRouter);
@@ -46,7 +51,11 @@ app.get('/api/health', (req, res) => {
 
 // Serve the main HTML file for all other routes (protected)
 app.get('*', requireAuth, (req, res) => {
-  res.sendFile(path.join(__dirname, '../client/public', 'index.html'));
+  const htmlPath = process.env.NODE_ENV === 'production'
+    ? path.join(__dirname, 'public', 'index.html')  // dist/public/index.html when built
+    : path.join(__dirname, '../client/public', 'index.html');  // src/client/public/index.html when in dev
+    
+  res.sendFile(htmlPath);
 });
 
 // Error handling middleware
