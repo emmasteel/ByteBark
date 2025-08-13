@@ -255,36 +255,84 @@ try {
     function Ensure-GraphAccess {
         param([string]$TenantIdParam)
         if (-not $script:GraphReady) {
-            # Prefer v2 scope flow; some tenants reject resource-type ms-graph
+            # Check if we already have a valid Graph token
+            Write-ColorOutput "Checking Microsoft Graph access..." -Color "Yellow"
             az account get-access-token --scope "https://graph.microsoft.com/.default" -o none 2>$null
             if ($LASTEXITCODE -ne 0) {
-                Write-ColorOutput "Acquiring Microsoft Graph consent..." -Color "Yellow"
+                Write-ColorOutput "Microsoft Graph consent required for Azure AD app registration..." -Color "Yellow"
+                
                 switch ($AuthMode) {
                     'sp' {
-                        # SP/Managed must already have directory permissions granted
-                        az account get-access-token --scope "https://graph.microsoft.com/.default" -o none 2>$null
-                        if ($LASTEXITCODE -ne 0) {
-                            $hint = "az login --service-principal -u $ClientId -p <secret-or-cert> --tenant $TenantIdParam --allow-no-subscriptions"
-                            throw "Graph consent required for service principal. Ensure required Graph app permissions and admin consent. Try: $hint"
-                        }
+                        # Service principal must already have directory permissions granted
+                        $hint = "az login --service-principal -u $ClientId -p <secret-or-cert> --tenant $TenantIdParam --allow-no-subscriptions"
+                        throw "Graph consent required for service principal. Ensure the service principal has 'Application.ReadWrite.All' and 'Directory.Read.All' permissions with admin consent. Try: $hint"
                     }
                     'managed' {
-                        az account get-access-token --scope "https://graph.microsoft.com/.default" -o none 2>$null
-                        if ($LASTEXITCODE -ne 0) { throw "Managed identity lacks Graph permissions required for app registration." }
+                        throw "Managed identity lacks Graph permissions required for app registration. Please assign 'Application.ReadWrite.All' and 'Directory.Read.All' permissions to the managed identity."
                     }
                     default {
-                        $args = @("login","--allow-no-subscriptions","--scope","https://graph.microsoft.com/.default")
-                        if ($TenantIdParam) { $args += @("--tenant",$TenantIdParam) }
-                        az @args | Out-Null
-                        if ($LASTEXITCODE -ne 0) {
-                            $tenantPart = if ($TenantIdParam) { "--tenant $TenantIdParam " } else { "" }
-                            throw "Graph consent not granted. Please run: az login ${tenantPart}--allow-no-subscriptions --scope https://graph.microsoft.com/.default"
+                        # Interactive login with explicit Graph scope
+                        Write-ColorOutput "Initiating interactive login for Microsoft Graph consent..." -Color "Green"
+                        Write-ColorOutput "You may be prompted to grant permissions for app registration management." -Color "Cyan"
+                        
+                        # Retry logic with clearer error messages
+                        $maxRetries = 2
+                        $retryCount = 0
+                        $success = $false
+                        
+                        while ($retryCount -lt $maxRetries -and -not $success) {
+                            $retryCount++
+                            Write-ColorOutput "Authentication attempt $retryCount of $maxRetries..." -Color "Yellow"
+                            
+                            try {
+                                # Clear any existing auth state for clean login
+                                if ($retryCount -gt 1) {
+                                    Write-ColorOutput "Clearing previous authentication state..." -Color "Yellow"
+                                    az account clear 2>$null
+                                }
+                                
+                                # Perform login with Graph scope
+                                $loginArgs = @("login", "--allow-no-subscriptions", "--scope", "https://graph.microsoft.com/.default")
+                                if ($TenantIdParam) { 
+                                    $loginArgs += @("--tenant", $TenantIdParam) 
+                                }
+                                
+                                Write-ColorOutput "Running: az $($loginArgs -join ' ')" -Color "Gray"
+                                az @loginArgs 2>&1 | Out-Null
+                                
+                                if ($LASTEXITCODE -eq 0) {
+                                    # Verify we can actually get the Graph token
+                                    az account get-access-token --scope "https://graph.microsoft.com/.default" -o none 2>$null
+                                    if ($LASTEXITCODE -eq 0) {
+                                        $success = $true
+                                        Write-ColorOutput "Microsoft Graph access acquired successfully!" -Color "Green"
+                                    } else {
+                                        Write-ColorOutput "Login succeeded but Graph token verification failed. Retrying..." -Color "Yellow"
+                                    }
+                                } else {
+                                    Write-ColorOutput "Login attempt failed. This may be due to conditional access policies or incomplete consent." -Color "Yellow"
+                                }
+                            }
+                            catch {
+                                Write-ColorOutput "Login attempt failed with error: $($_.Exception.Message)" -Color "Yellow"
+                            }
                         }
-                        # Verify token now present
-                        az account get-access-token --scope "https://graph.microsoft.com/.default" -o none 2>$null
-                        if ($LASTEXITCODE -ne 0) { throw "Failed to acquire Microsoft Graph access token after login." }
+                        
+                        if (-not $success) {
+                            $tenantPart = if ($TenantIdParam) { " --tenant $TenantIdParam" } else { "" }
+                            Write-ColorOutput "Failed to acquire Microsoft Graph consent after multiple attempts." -Color "Red"
+                            Write-ColorOutput "" -Color "White"
+                            Write-ColorOutput "Manual Resolution Steps:" -Color "Cyan"
+                            Write-ColorOutput "1. Run this command manually: az login$tenantPart --allow-no-subscriptions --scope https://graph.microsoft.com/.default" -Color "White"
+                            Write-ColorOutput "2. Complete the interactive authentication in your browser" -Color "White"
+                            Write-ColorOutput "3. Ensure you grant consent for Microsoft Graph permissions when prompted" -Color "White"
+                            Write-ColorOutput "4. Re-run this deployment script with --SkipLogin flag" -Color "White"
+                            throw "Microsoft Graph authentication required. Please complete manual authentication steps above."
+                        }
                     }
                 }
+            } else {
+                Write-ColorOutput "Microsoft Graph access confirmed." -Color "Green"
             }
             $script:GraphReady = $true
         }
@@ -466,54 +514,135 @@ try {
     $outputs = $deploymentResult | ConvertFrom-Json
 
     # Create Azure AD App Registration
-    Write-ColorOutput "`nCreating Azure AD App Registration..." -Color "Yellow"
-    # Ensure Graph token/consent right before Graph operations
-    Ensure-GraphAccess $TenantId
+    Write-ColorOutput "`nConfiguring Azure AD App Registration..." -Color "Yellow"
+    
+    # Ensure we have Microsoft Graph access before any AD operations
+    try {
+        Ensure-GraphAccess $TenantId
+    }
+    catch {
+        Write-ColorOutput "Failed to acquire Microsoft Graph access required for Azure AD operations." -Color "Red"
+        Write-ColorOutput "Error: $($_.Exception.Message)" -Color "Red"
+        throw "Azure AD app registration requires Microsoft Graph permissions"
+    }
 
     $appName = "$ResourcePrefix-bytebark-app"
     $webAppUrl = $outputs.webAppUrl.value
     $redirectUri = "$webAppUrl/auth/callback"
     
+    Write-ColorOutput "App Name: $appName" -Color "Gray"
+    Write-ColorOutput "Redirect URI: $redirectUri" -Color "Gray"
+    
     # Check if app already exists
-    Ensure-GraphAccess $TenantId
-    $existingApp = az ad app list --display-name $appName --query "[0].appId" -o tsv
+    Write-ColorOutput "Checking for existing Azure AD app registration..." -Color "Yellow"
+    $existingApp = $null
+    try {
+        $existingApp = az ad app list --display-name $appName --query "[0].appId" -o tsv 2>$null
+        if ($LASTEXITCODE -ne 0) {
+            Write-ColorOutput "Warning: Could not search for existing app registration. Proceeding with creation..." -Color "Yellow"
+            $existingApp = $null
+        }
+    }
+    catch {
+        Write-ColorOutput "Warning: Error searching for existing app: $($_.Exception.Message)" -Color "Yellow"
+        $existingApp = $null
+    }
     
     if ([string]::IsNullOrWhiteSpace($existingApp)) {
         Write-ColorOutput "Creating new Azure AD app registration..." -Color "Green"
-        Ensure-GraphAccess $TenantId
-        # Create the app registration
-        $appId = az ad app create `
-            --display-name $appName `
-            --web-redirect-uris $redirectUri `
-            --enable-id-token-issuance true `
-            --query "appId" `
-            -o tsv
+        
+        # Create the app registration with retry logic
+        $maxRetries = 3
+        $retryCount = 0
+        $appId = $null
+        
+        while ($retryCount -lt $maxRetries -and [string]::IsNullOrWhiteSpace($appId)) {
+            $retryCount++
+            try {
+                Write-ColorOutput "App creation attempt $retryCount of $maxRetries..." -Color "Yellow"
+                
+                # Re-verify Graph access before retry
+                if ($retryCount -gt 1) {
+                    Ensure-GraphAccess $TenantId
+                }
+                
+                $appId = az ad app create `
+                    --display-name $appName `
+                    --web-redirect-uris $redirectUri `
+                    --enable-id-token-issuance true `
+                    --query "appId" `
+                    -o tsv 2>$null
 
-        if ($LASTEXITCODE -ne 0) {
+                if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($appId)) {
+                    $appId = $null
+                    Write-ColorOutput "App creation attempt $retryCount failed." -Color "Yellow"
+                    if ($retryCount -lt $maxRetries) {
+                        Write-ColorOutput "Waiting 5 seconds before retry..." -Color "Yellow"
+                        Start-Sleep -Seconds 5
+                    }
+                } else {
+                    Write-ColorOutput "Azure AD app registration created successfully: $appId" -Color "Green"
+                }
+            }
+            catch {
+                Write-ColorOutput "App creation attempt $retryCount failed with error: $($_.Exception.Message)" -Color "Yellow"
+                $appId = $null
+            }
+        }
+
+        if ([string]::IsNullOrWhiteSpace($appId)) {
+            Write-ColorOutput "Failed to create Azure AD app registration after $maxRetries attempts." -Color "Red"
+            Write-ColorOutput "This usually indicates insufficient Microsoft Graph permissions." -Color "Yellow"
+            Write-ColorOutput "Please ensure your account has Application.ReadWrite.All permissions." -Color "Yellow"
             throw "Failed to create Azure AD app registration"
         }
 
         # Create service principal
-        Ensure-GraphAccess $TenantId
-        az ad sp create --id $appId
-        if ($LASTEXITCODE -ne 0) {
-            Write-ColorOutput "Warning: Failed to create service principal" -Color "Yellow"
+        Write-ColorOutput "Creating service principal..." -Color "Yellow"
+        try {
+            az ad sp create --id $appId 2>$null | Out-Null
+            if ($LASTEXITCODE -eq 0) {
+                Write-ColorOutput "Service principal created successfully." -Color "Green"
+            } else {
+                Write-ColorOutput "Warning: Service principal creation failed, but this is not critical." -Color "Yellow"
+            }
+        }
+        catch {
+            Write-ColorOutput "Warning: Failed to create service principal: $($_.Exception.Message)" -Color "Yellow"
         }
 
         # Generate client secret
-        $clientSecret = az ad app credential reset --id $appId --query "password" -o tsv
-        if ($LASTEXITCODE -ne 0) {
-            throw "Failed to generate client secret"
+        Write-ColorOutput "Generating client secret..." -Color "Yellow"
+        $clientSecret = az ad app credential reset --id $appId --query "password" -o tsv 2>$null
+        if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($clientSecret)) {
+            throw "Failed to generate client secret for Azure AD app registration"
         }
+        Write-ColorOutput "Client secret generated successfully." -Color "Green"
     } else {
-        Write-ColorOutput "Using existing Azure AD app registration..." -Color "Green"
+        Write-ColorOutput "Using existing Azure AD app registration: $existingApp" -Color "Green"
         $appId = $existingApp
-        Ensure-GraphAccess $TenantId
-        # Reset client secret
-        $clientSecret = az ad app credential reset --id $appId --query "password" -o tsv
-        if ($LASTEXITCODE -ne 0) {
-            throw "Failed to reset client secret"
+        
+        # Update redirect URI for existing app
+        Write-ColorOutput "Updating redirect URI for existing app..." -Color "Yellow"
+        try {
+            az ad app update --id $appId --web-redirect-uris $redirectUri 2>$null | Out-Null
+            if ($LASTEXITCODE -eq 0) {
+                Write-ColorOutput "Redirect URI updated successfully." -Color "Green"
+            } else {
+                Write-ColorOutput "Warning: Could not update redirect URI." -Color "Yellow"
+            }
         }
+        catch {
+            Write-ColorOutput "Warning: Error updating redirect URI: $($_.Exception.Message)" -Color "Yellow"
+        }
+        
+        # Reset client secret
+        Write-ColorOutput "Generating new client secret..." -Color "Yellow"
+        $clientSecret = az ad app credential reset --id $appId --query "password" -o tsv 2>$null
+        if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($clientSecret)) {
+            throw "Failed to reset client secret for existing Azure AD app registration"
+        }
+        Write-ColorOutput "Client secret generated successfully." -Color "Green"
     }
 
     # Get tenant ID
@@ -575,7 +704,10 @@ try {
     Write-ColorOutput '- Ensure you have the latest Azure CLI installed'                     -Color White
     Write-ColorOutput '- Verify you have Owner or Contributor permissions on the subscription' -Color White
     Write-ColorOutput '- Check that the selected region supports all required services'      -Color White
-    Write-ColorOutput '- For authentication issues, run: az login --tenant <TENANT_ID>'      -Color White
+    Write-ColorOutput '- For Microsoft Graph authentication issues:'                         -Color White
+    Write-ColorOutput '  * Run: az login --tenant <TENANT_ID> --allow-no-subscriptions --scope https://graph.microsoft.com/.default' -Color Gray
+    Write-ColorOutput '  * Ensure you grant consent when prompted in the browser'           -Color Gray
+    Write-ColorOutput '  * Your account needs Application.ReadWrite.All and Directory.Read.All permissions' -Color Gray
     Write-ColorOutput '- If Azure CLI extensions are corrupted, delete %USERPROFILE%\.azure\cliextensions' -Color White
     Write-ColorOutput '- Restart PowerShell or Command Prompt after fixing Azure CLI issues' -Color White
     
