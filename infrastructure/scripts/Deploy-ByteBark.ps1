@@ -648,17 +648,93 @@ try {
     # Get tenant ID
     $tenantId = az account show --query "tenantId" -o tsv
 
+    # --- ensure KV permissions + robust secret set helpers --------------------
+    function Get-CurrentPrincipalInfo {
+        try {
+            $acct = az account show -o json | ConvertFrom-Json
+            $userType = $acct.user.type
+            if ($userType -eq "user") {
+                $oid = az ad signed-in-user show --query id -o tsv 2>$null
+                if ([string]::IsNullOrWhiteSpace($oid)) { throw "Could not resolve signed-in user objectId." }
+                return @{ objectId = $oid; principalType = "User" }
+            } else {
+                # service principal or managed identity
+                $spAppId = if ($ClientId) { $ClientId } else { $acct.user.name }
+                $spOid = az ad sp list --filter "appId eq '$spAppId'" --query "[0].id" -o tsv 2>$null
+                if ([string]::IsNullOrWhiteSpace($spOid)) { throw "Could not resolve service principal objectId for appId $spAppId." }
+                return @{ objectId = $spOid; principalType = "ServicePrincipal" }
+            }
+        } catch {
+            throw "Failed to resolve current principal info: $($_.Exception.Message)"
+        }
+    }
+
+    function Ensure-KeyVaultSecretPermissions {
+        param(
+            [Parameter(Mandatory=$true)][string]$KeyVaultName,
+            [Parameter(Mandatory=$true)][string]$ResourceGroupName
+        )
+        try {
+            $kv = az keyvault show -n $KeyVaultName -g $ResourceGroupName -o json | ConvertFrom-Json
+        } catch {
+            throw "Unable to query Key Vault '$KeyVaultName' in RG '$ResourceGroupName'."
+        }
+
+        $principal = Get-CurrentPrincipalInfo
+        $rbacEnabled = $false
+        try { $rbacEnabled = [bool]$kv.properties.enableRbacAuthorization } catch { $rbacEnabled = $false }
+
+        if ($rbacEnabled) {
+            Write-ColorOutput "Ensuring RBAC: assigning 'Key Vault Secrets Officer' on '$KeyVaultName'..." -Color "Yellow"
+            $scope = $kv.id
+            # Prefer explicit object-id + type to avoid ambiguous lookups
+            $null = az role assignment create `
+                --assignee-object-id $principal.objectId `
+                --assignee-principal-type $principal.principalType `
+                --role "Key Vault Secrets Officer" `
+                --scope $scope 2>$null
+            if ($LASTEXITCODE -ne 0) {
+                # Fallback to old parameter if CLI is older, ignore if already exists
+                az role assignment create --assignee $principal.objectId --role "Key Vault Secrets Officer" --scope $scope 2>$null | Out-Null
+            }
+        } else {
+            Write-ColorOutput "Ensuring access policy: granting 'set,get' on secrets in '$KeyVaultName'..." -Color "Yellow"
+            az keyvault set-policy --name $KeyVaultName --resource-group $ResourceGroupName --object-id $principal.objectId --secret-permissions get set 2>$null | Out-Null
+        }
+    }
+
+    function Set-KVSecret {
+        param(
+            [Parameter(Mandatory=$true)][string]$VaultName,
+            [Parameter(Mandatory=$true)][string]$ResourceGroupName,
+            [Parameter(Mandatory=$true)][string]$Name,
+            [Parameter(Mandatory=$true)][string]$Value
+        )
+        $maxRetries = 5
+        $delaySeconds = 5
+        for ($i = 1; $i -le $maxRetries; $i++) {
+            az keyvault secret set --vault-name $VaultName --name $Name --value $Value 2>$null | Out-Null
+            if ($LASTEXITCODE -eq 0) { return }
+            Write-ColorOutput "Secret '$Name' set attempt $i/$maxRetries failed. Ensuring permissions and retrying..." -Color "Yellow"
+            Ensure-KeyVaultSecretPermissions -KeyVaultName $VaultName -ResourceGroupName $ResourceGroupName
+            Start-Sleep -Seconds $delaySeconds
+        }
+        throw "Failed to set secret '$Name' in Key Vault '$VaultName' after multiple attempts."
+    }
+    # -------------------------------------------------------------------------
+
     # Update Key Vault secrets with actual values
     Write-ColorOutput "`nConfiguring secrets..." -Color "Yellow"
     
     $keyVaultName = $outputs.keyVaultName.value
-    
-    # Set Azure AD secrets
-    az keyvault secret set --vault-name $keyVaultName --name "azure-ad-client-id" --value $appId
-    az keyvault secret set --vault-name $keyVaultName --name "azure-ad-client-secret" --value $clientSecret
-    az keyvault secret set --vault-name $keyVaultName --name "azure-ad-tenant-id" --value $tenantId
 
-    # Note: OpenAI and Cosmos DB secrets are now automatically stored in Key Vault by the Bicep templates
+    # Ensure caller can write secrets, then set with retries (handles propagation)
+    Ensure-KeyVaultSecretPermissions -KeyVaultName $keyVaultName -ResourceGroupName $resourceGroupName
+
+    # Set Azure AD secrets
+    Set-KVSecret -VaultName $keyVaultName -ResourceGroupName $resourceGroupName -Name "azure-ad-client-id" -Value $appId
+    Set-KVSecret -VaultName $keyVaultName -ResourceGroupName $resourceGroupName -Name "azure-ad-client-secret" -Value $clientSecret
+    Set-KVSecret -VaultName $keyVaultName -ResourceGroupName $resourceGroupName -Name "azure-ad-tenant-id" -Value $tenantId
 
     # Restart web app to pick up new configuration
     Write-ColorOutput "`nRestarting web application..." -Color "Yellow"
