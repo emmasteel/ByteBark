@@ -5,6 +5,12 @@ param name string
 param location string
 param tags object
 param environmentName string
+@description('Version for the gpt-35-turbo deployment (use 1106 or 0125).')
+param chatModelVersion string = '0125'
+@description('Embeddings model name (v3 family).')
+param embeddingsModelName string = 'text-embedding-3-small'
+@description('Embeddings model version.')
+param embeddingsModelVersion string = '1'
 
 // Variables
 var skuName = environmentName == 'prod' ? 'S0' : 'S0' // Standard tier for all environments
@@ -36,15 +42,33 @@ resource openAiAccount 'Microsoft.CognitiveServices/accounts@2023-05-01' = {
   }
 }
 
-// Model Deployment for GPT-3.5 Turbo
-resource modelDeployment 'Microsoft.CognitiveServices/accounts/deployments@2023-05-01' = {
+// Chat/completions deployment
+resource chatDeployment 'Microsoft.CognitiveServices/accounts/deployments@2023-05-01' = {
   parent: openAiAccount
   name: deploymentName
   properties: {
     model: {
       format: 'OpenAI'
-      name: modelName
-      version: modelVersion
+      name: 'gpt-35-turbo'
+      version: chatModelVersion
+    }
+    raiPolicyName: 'Microsoft.Default'
+  }
+  sku: {
+    name: 'Standard'
+    capacity: deploymentCapacity
+  }
+}
+
+// Embeddings deployment (replace ada-002 if present)
+resource embeddingsDeployment 'Microsoft.CognitiveServices/accounts/deployments@2023-05-01' = {
+  parent: openAiAccount
+  name: 'text-embedding-3-small'
+  properties: {
+    model: {
+      format: 'OpenAI'
+      name: embeddingsModelName
+      version: embeddingsModelVersion
     }
     raiPolicyName: 'Microsoft.Default'
   }
@@ -58,7 +82,7 @@ resource modelDeployment 'Microsoft.CognitiveServices/accounts/deployments@2023-
 resource gpt4ModelDeployment 'Microsoft.CognitiveServices/accounts/deployments@2023-05-01' = if (environmentName == 'prod') {
   parent: openAiAccount
   name: 'gpt-4'
-  dependsOn: [modelDeployment] // Deploy GPT-4 after GPT-3.5 Turbo
+  dependsOn: [chatDeployment, embeddingsDeployment] // Deploy GPT-4 after GPT-3.5 Turbo
   properties: {
     model: {
       format: 'OpenAI'

@@ -59,6 +59,15 @@ param tags object = {
   CostCenter: 'Demo'
 }
 
+@description('Version for the gpt-35-turbo deployment (use 1106 or 0125).')
+param chatModelVersion string = '0125'
+
+@description('Embeddings model name (v3 family).')
+param embeddingsModelName string = 'text-embedding-3-small'
+
+@description('Embeddings model version.')
+param embeddingsModelVersion string = '1'
+
 // Variables
 var uniqueSuffix = substring(uniqueString(resourceGroup().id), 0, 6)
 var appServicePlanName = '${resourcePrefix}-asp-${uniqueSuffix}'
@@ -76,6 +85,9 @@ module openAiService 'modules/openai.bicep' = {
     location: location
     tags: tags
     environmentName: environmentName
+    chatModelVersion: chatModelVersion
+    embeddingsModelName: embeddingsModelName
+    embeddingsModelVersion: embeddingsModelVersion
   }
 }
 
