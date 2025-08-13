@@ -5,6 +5,7 @@ param accountName string
 param location string
 param tags object
 param environmentName string
+param keyVaultName string
 
 // Variables
 var databaseName = 'bytebark'
@@ -120,11 +121,23 @@ resource sessionsContainer 'Microsoft.DocumentDB/databaseAccounts/sqlDatabases/c
   }
 }
 
+// Reference to existing Key Vault
+resource keyVault 'Microsoft.KeyVault/vaults@2023-07-01' existing = {
+  name: keyVaultName
+}
+
+// Store Cosmos DB primary key in Key Vault
+resource cosmosDbKeySecret 'Microsoft.KeyVault/vaults/secrets@2023-07-01' = {
+  parent: keyVault
+  name: 'cosmos-db-key'
+  properties: {
+    value: cosmosDbAccount.listKeys().primaryMasterKey
+  }
+}
+
 // Outputs
 output accountName string = cosmosDbAccount.name
 output endpoint string = cosmosDbAccount.properties.documentEndpoint
-output primaryKey string = cosmosDbAccount.listKeys().primaryMasterKey
-output secondaryKey string = cosmosDbAccount.listKeys().secondaryMasterKey
 output databaseName string = databaseName
 output containerName string = containerName
 output resourceId string = cosmosDbAccount.id

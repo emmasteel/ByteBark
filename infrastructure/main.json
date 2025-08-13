@@ -1,0 +1,1292 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+  "languageVersion": "2.0",
+  "contentVersion": "1.0.0.0",
+  "metadata": {
+    "_generator": {
+      "name": "bicep",
+      "version": "0.37.4.10188",
+      "templateHash": "9589898819014867123"
+    }
+  },
+  "parameters": {
+    "environmentName": {
+      "type": "string",
+      "defaultValue": "dev",
+      "allowedValues": [
+        "dev",
+        "staging",
+        "prod"
+      ],
+      "metadata": {
+        "description": "Main deployment template for ByteBark application - deploys all Azure resources required for the demo data generation application"
+      }
+    },
+    "location": {
+      "type": "string",
+      "defaultValue": "australiaeast",
+      "allowedValues": [
+        "australiaeast",
+        "australiasoutheast",
+        "eastus",
+        "eastus2",
+        "westus2",
+        "westus3",
+        "centralus",
+        "southcentralus",
+        "northcentralus",
+        "westcentralus",
+        "canadacentral",
+        "canadaeast",
+        "brazilsouth",
+        "northeurope",
+        "westeurope",
+        "uksouth",
+        "ukwest",
+        "francecentral",
+        "germanywestcentral",
+        "switzerlandnorth",
+        "norwayeast",
+        "swedencentral",
+        "southeastasia",
+        "eastasia",
+        "japaneast",
+        "japanwest",
+        "koreacentral",
+        "koreasouth",
+        "southafricanorth",
+        "uaenorth",
+        "centralindia",
+        "southindia",
+        "westindia"
+      ],
+      "metadata": {
+        "description": "Location for all resources"
+      }
+    },
+    "resourcePrefix": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 8,
+      "metadata": {
+        "description": "Prefix for resource names (3-8 characters, lowercase letters and numbers only)"
+      }
+    },
+    "adminEmail": {
+      "type": "string",
+      "metadata": {
+        "description": "Administrator email address for notifications"
+      }
+    },
+    "tags": {
+      "type": "object",
+      "defaultValue": {
+        "Environment": "[parameters('environmentName')]",
+        "Application": "ByteBark",
+        "Owner": "[parameters('adminEmail')]",
+        "CreatedBy": "ByteBark-IaC",
+        "CostCenter": "Demo"
+      },
+      "metadata": {
+        "description": "Tags to apply to all resources"
+      }
+    }
+  },
+  "variables": {
+    "uniqueSuffix": "[substring(uniqueString(resourceGroup().id), 0, 6)]",
+    "appServicePlanName": "[format('{0}-asp-{1}', parameters('resourcePrefix'), variables('uniqueSuffix'))]",
+    "webAppName": "[format('{0}-app-{1}', parameters('resourcePrefix'), variables('uniqueSuffix'))]",
+    "cosmosDbName": "[format('{0}-cosmos-{1}', parameters('resourcePrefix'), variables('uniqueSuffix'))]",
+    "openAiName": "[format('{0}-openai-{1}', parameters('resourcePrefix'), variables('uniqueSuffix'))]",
+    "appConfigName": "[format('{0}-config-{1}', parameters('resourcePrefix'), variables('uniqueSuffix'))]",
+    "keyVaultName": "[format('{0}-kv-{1}', parameters('resourcePrefix'), variables('uniqueSuffix'))]"
+  },
+  "resources": {
+    "openAiService": {
+      "type": "Microsoft.Resources/deployments",
+      "apiVersion": "2022-09-01",
+      "name": "openai-deployment",
+      "properties": {
+        "expressionEvaluationOptions": {
+          "scope": "inner"
+        },
+        "mode": "Incremental",
+        "parameters": {
+          "name": {
+            "value": "[variables('openAiName')]"
+          },
+          "location": {
+            "value": "[parameters('location')]"
+          },
+          "tags": {
+            "value": "[parameters('tags')]"
+          },
+          "environmentName": {
+            "value": "[parameters('environmentName')]"
+          },
+          "keyVaultName": {
+            "value": "[variables('keyVaultName')]"
+          }
+        },
+        "template": {
+          "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+          "contentVersion": "1.0.0.0",
+          "metadata": {
+            "_generator": {
+              "name": "bicep",
+              "version": "0.37.4.10188",
+              "templateHash": "15580300305905685289"
+            }
+          },
+          "parameters": {
+            "name": {
+              "type": "string",
+              "metadata": {
+                "description": "Azure OpenAI Service deployment for ByteBark"
+              }
+            },
+            "location": {
+              "type": "string"
+            },
+            "tags": {
+              "type": "object"
+            },
+            "environmentName": {
+              "type": "string"
+            },
+            "keyVaultName": {
+              "type": "string"
+            }
+          },
+          "variables": {
+            "skuName": "[if(equals(parameters('environmentName'), 'prod'), 'S0', 'S0')]",
+            "deploymentName": "gpt-35-turbo",
+            "modelName": "gpt-35-turbo",
+            "modelVersion": "0613",
+            "deploymentCapacity": "[if(equals(parameters('environmentName'), 'prod'), 30, 10)]"
+          },
+          "resources": [
+            {
+              "type": "Microsoft.CognitiveServices/accounts",
+              "apiVersion": "2023-05-01",
+              "name": "[parameters('name')]",
+              "location": "[parameters('location')]",
+              "tags": "[parameters('tags')]",
+              "kind": "OpenAI",
+              "sku": {
+                "name": "[variables('skuName')]"
+              },
+              "properties": {
+                "customSubDomainName": "[parameters('name')]",
+                "networkAcls": {
+                  "defaultAction": "Allow",
+                  "ipRules": [],
+                  "virtualNetworkRules": []
+                },
+                "publicNetworkAccess": "Enabled",
+                "apiProperties": {
+                  "statisticsEnabled": false
+                }
+              }
+            },
+            {
+              "type": "Microsoft.CognitiveServices/accounts/deployments",
+              "apiVersion": "2023-05-01",
+              "name": "[format('{0}/{1}', parameters('name'), variables('deploymentName'))]",
+              "properties": {
+                "model": {
+                  "format": "OpenAI",
+                  "name": "[variables('modelName')]",
+                  "version": "[variables('modelVersion')]"
+                },
+                "raiPolicyName": "Microsoft.Default"
+              },
+              "sku": {
+                "name": "Standard",
+                "capacity": "[variables('deploymentCapacity')]"
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.CognitiveServices/accounts', parameters('name'))]"
+              ]
+            },
+            {
+              "condition": "[equals(parameters('environmentName'), 'prod')]",
+              "type": "Microsoft.CognitiveServices/accounts/deployments",
+              "apiVersion": "2023-05-01",
+              "name": "[format('{0}/{1}', parameters('name'), 'gpt-4')]",
+              "properties": {
+                "model": {
+                  "format": "OpenAI",
+                  "name": "gpt-4",
+                  "version": "0613"
+                },
+                "raiPolicyName": "Microsoft.Default"
+              },
+              "sku": {
+                "name": "Standard",
+                "capacity": 10
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.CognitiveServices/accounts/deployments', parameters('name'), variables('deploymentName'))]",
+                "[resourceId('Microsoft.CognitiveServices/accounts', parameters('name'))]"
+              ]
+            },
+            {
+              "type": "Microsoft.KeyVault/vaults/secrets",
+              "apiVersion": "2023-07-01",
+              "name": "[format('{0}/{1}', parameters('keyVaultName'), 'openai-api-key')]",
+              "properties": {
+                "value": "[listKeys(resourceId('Microsoft.CognitiveServices/accounts', parameters('name')), '2023-05-01').key1]"
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.CognitiveServices/accounts', parameters('name'))]"
+              ]
+            }
+          ],
+          "outputs": {
+            "name": {
+              "type": "string",
+              "value": "[parameters('name')]"
+            },
+            "endpoint": {
+              "type": "string",
+              "value": "[reference(resourceId('Microsoft.CognitiveServices/accounts', parameters('name')), '2023-05-01').endpoint]"
+            },
+            "deploymentName": {
+              "type": "string",
+              "value": "[variables('deploymentName')]"
+            },
+            "gpt4DeploymentName": {
+              "type": "string",
+              "value": "[if(equals(parameters('environmentName'), 'prod'), 'gpt-4', '')]"
+            },
+            "resourceId": {
+              "type": "string",
+              "value": "[resourceId('Microsoft.CognitiveServices/accounts', parameters('name'))]"
+            }
+          }
+        }
+      },
+      "dependsOn": [
+        "keyVault"
+      ]
+    },
+    "cosmosDb": {
+      "type": "Microsoft.Resources/deployments",
+      "apiVersion": "2022-09-01",
+      "name": "cosmosdb-deployment",
+      "properties": {
+        "expressionEvaluationOptions": {
+          "scope": "inner"
+        },
+        "mode": "Incremental",
+        "parameters": {
+          "accountName": {
+            "value": "[variables('cosmosDbName')]"
+          },
+          "location": {
+            "value": "[parameters('location')]"
+          },
+          "tags": {
+            "value": "[parameters('tags')]"
+          },
+          "environmentName": {
+            "value": "[parameters('environmentName')]"
+          },
+          "keyVaultName": {
+            "value": "[variables('keyVaultName')]"
+          }
+        },
+        "template": {
+          "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+          "contentVersion": "1.0.0.0",
+          "metadata": {
+            "_generator": {
+              "name": "bicep",
+              "version": "0.37.4.10188",
+              "templateHash": "4707128113773708276"
+            }
+          },
+          "parameters": {
+            "accountName": {
+              "type": "string",
+              "metadata": {
+                "description": "Azure Cosmos DB deployment for ByteBark"
+              }
+            },
+            "location": {
+              "type": "string"
+            },
+            "tags": {
+              "type": "object"
+            },
+            "environmentName": {
+              "type": "string"
+            },
+            "keyVaultName": {
+              "type": "string"
+            }
+          },
+          "variables": {
+            "databaseName": "bytebark",
+            "containerName": "datasets",
+            "partitionKeyPath": "/partitionKey",
+            "throughput": "[if(equals(parameters('environmentName'), 'prod'), 1000, 400)]"
+          },
+          "resources": [
+            {
+              "type": "Microsoft.DocumentDB/databaseAccounts",
+              "apiVersion": "2023-04-15",
+              "name": "[parameters('accountName')]",
+              "location": "[parameters('location')]",
+              "tags": "[parameters('tags')]",
+              "kind": "GlobalDocumentDB",
+              "properties": {
+                "consistencyPolicy": {
+                  "defaultConsistencyLevel": "Session"
+                },
+                "locations": [
+                  {
+                    "locationName": "[parameters('location')]",
+                    "failoverPriority": 0,
+                    "isZoneRedundant": false
+                  }
+                ],
+                "databaseAccountOfferType": "Standard",
+                "enableAutomaticFailover": false,
+                "enableMultipleWriteLocations": false,
+                "enableFreeTier": "[equals(parameters('environmentName'), 'dev')]",
+                "publicNetworkAccess": "Enabled",
+                "networkAclBypass": "AzureServices",
+                "capabilities": [
+                  {
+                    "name": "EnableServerless"
+                  }
+                ]
+              }
+            },
+            {
+              "type": "Microsoft.DocumentDB/databaseAccounts/sqlDatabases",
+              "apiVersion": "2023-04-15",
+              "name": "[format('{0}/{1}', parameters('accountName'), variables('databaseName'))]",
+              "properties": {
+                "resource": {
+                  "id": "[variables('databaseName')]"
+                }
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.DocumentDB/databaseAccounts', parameters('accountName'))]"
+              ]
+            },
+            {
+              "type": "Microsoft.DocumentDB/databaseAccounts/sqlDatabases/containers",
+              "apiVersion": "2023-04-15",
+              "name": "[format('{0}/{1}/{2}', parameters('accountName'), variables('databaseName'), variables('containerName'))]",
+              "properties": {
+                "resource": {
+                  "id": "[variables('containerName')]",
+                  "partitionKey": {
+                    "paths": [
+                      "[variables('partitionKeyPath')]"
+                    ],
+                    "kind": "Hash"
+                  },
+                  "indexingPolicy": {
+                    "indexingMode": "consistent",
+                    "automatic": true,
+                    "includedPaths": [
+                      {
+                        "path": "/*"
+                      }
+                    ],
+                    "excludedPaths": [
+                      {
+                        "path": "/_etag/?"
+                      }
+                    ]
+                  },
+                  "defaultTtl": -1
+                },
+                "options": "[if(equals(parameters('environmentName'), 'dev'), createObject(), createObject('throughput', variables('throughput')))]"
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.DocumentDB/databaseAccounts/sqlDatabases', parameters('accountName'), variables('databaseName'))]"
+              ]
+            },
+            {
+              "type": "Microsoft.DocumentDB/databaseAccounts/sqlDatabases/containers",
+              "apiVersion": "2023-04-15",
+              "name": "[format('{0}/{1}/{2}', parameters('accountName'), variables('databaseName'), 'sessions')]",
+              "properties": {
+                "resource": {
+                  "id": "sessions",
+                  "partitionKey": {
+                    "paths": [
+                      "/userId"
+                    ],
+                    "kind": "Hash"
+                  },
+                  "indexingPolicy": {
+                    "indexingMode": "consistent",
+                    "automatic": true,
+                    "includedPaths": [
+                      {
+                        "path": "/*"
+                      }
+                    ],
+                    "excludedPaths": [
+                      {
+                        "path": "/_etag/?"
+                      }
+                    ]
+                  },
+                  "defaultTtl": 86400
+                },
+                "options": "[if(equals(parameters('environmentName'), 'dev'), createObject(), createObject('throughput', 400))]"
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.DocumentDB/databaseAccounts/sqlDatabases', parameters('accountName'), variables('databaseName'))]"
+              ]
+            },
+            {
+              "type": "Microsoft.KeyVault/vaults/secrets",
+              "apiVersion": "2023-07-01",
+              "name": "[format('{0}/{1}', parameters('keyVaultName'), 'cosmos-db-key')]",
+              "properties": {
+                "value": "[listKeys(resourceId('Microsoft.DocumentDB/databaseAccounts', parameters('accountName')), '2023-04-15').primaryMasterKey]"
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.DocumentDB/databaseAccounts', parameters('accountName'))]"
+              ]
+            }
+          ],
+          "outputs": {
+            "accountName": {
+              "type": "string",
+              "value": "[parameters('accountName')]"
+            },
+            "endpoint": {
+              "type": "string",
+              "value": "[reference(resourceId('Microsoft.DocumentDB/databaseAccounts', parameters('accountName')), '2023-04-15').documentEndpoint]"
+            },
+            "databaseName": {
+              "type": "string",
+              "value": "[variables('databaseName')]"
+            },
+            "containerName": {
+              "type": "string",
+              "value": "[variables('containerName')]"
+            },
+            "resourceId": {
+              "type": "string",
+              "value": "[resourceId('Microsoft.DocumentDB/databaseAccounts', parameters('accountName'))]"
+            }
+          }
+        }
+      },
+      "dependsOn": [
+        "keyVault"
+      ]
+    },
+    "keyVault": {
+      "type": "Microsoft.Resources/deployments",
+      "apiVersion": "2022-09-01",
+      "name": "keyvault-deployment",
+      "properties": {
+        "expressionEvaluationOptions": {
+          "scope": "inner"
+        },
+        "mode": "Incremental",
+        "parameters": {
+          "keyVaultName": {
+            "value": "[variables('keyVaultName')]"
+          },
+          "location": {
+            "value": "[parameters('location')]"
+          },
+          "tags": {
+            "value": "[parameters('tags')]"
+          }
+        },
+        "template": {
+          "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+          "contentVersion": "1.0.0.0",
+          "metadata": {
+            "_generator": {
+              "name": "bicep",
+              "version": "0.37.4.10188",
+              "templateHash": "6722033535276617369"
+            }
+          },
+          "parameters": {
+            "keyVaultName": {
+              "type": "string",
+              "metadata": {
+                "description": "Azure Key Vault deployment for ByteBark secrets management"
+              }
+            },
+            "location": {
+              "type": "string"
+            },
+            "tags": {
+              "type": "object"
+            }
+          },
+          "variables": {
+            "tenantId": "[subscription().tenantId]",
+            "sessionSecretValue": "[uniqueString(resourceGroup().id, deployment().name)]"
+          },
+          "resources": [
+            {
+              "type": "Microsoft.KeyVault/vaults",
+              "apiVersion": "2023-07-01",
+              "name": "[parameters('keyVaultName')]",
+              "location": "[parameters('location')]",
+              "tags": "[parameters('tags')]",
+              "properties": {
+                "enabledForDeployment": false,
+                "enabledForTemplateDeployment": true,
+                "enabledForDiskEncryption": false,
+                "tenantId": "[variables('tenantId')]",
+                "accessPolicies": [],
+                "sku": {
+                  "family": "A",
+                  "name": "standard"
+                },
+                "networkAcls": {
+                  "defaultAction": "Allow",
+                  "bypass": "AzureServices"
+                },
+                "enableSoftDelete": true,
+                "softDeleteRetentionInDays": 90,
+                "enablePurgeProtection": false
+              }
+            },
+            {
+              "type": "Microsoft.KeyVault/vaults/secrets",
+              "apiVersion": "2023-07-01",
+              "name": "[format('{0}/{1}', parameters('keyVaultName'), 'session-secret')]",
+              "properties": {
+                "value": "[variables('sessionSecretValue')]"
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.KeyVault/vaults', parameters('keyVaultName'))]"
+              ]
+            },
+            {
+              "type": "Microsoft.KeyVault/vaults/secrets",
+              "apiVersion": "2023-07-01",
+              "name": "[format('{0}/{1}', parameters('keyVaultName'), 'openai-api-key')]",
+              "properties": {
+                "value": "placeholder-will-be-updated-by-script"
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.KeyVault/vaults', parameters('keyVaultName'))]"
+              ]
+            },
+            {
+              "type": "Microsoft.KeyVault/vaults/secrets",
+              "apiVersion": "2023-07-01",
+              "name": "[format('{0}/{1}', parameters('keyVaultName'), 'cosmos-db-key')]",
+              "properties": {
+                "value": "placeholder-will-be-updated-by-script"
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.KeyVault/vaults', parameters('keyVaultName'))]"
+              ]
+            },
+            {
+              "type": "Microsoft.KeyVault/vaults/secrets",
+              "apiVersion": "2023-07-01",
+              "name": "[format('{0}/{1}', parameters('keyVaultName'), 'azure-ad-client-id')]",
+              "properties": {
+                "value": "placeholder-will-be-updated-by-script"
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.KeyVault/vaults', parameters('keyVaultName'))]"
+              ]
+            },
+            {
+              "type": "Microsoft.KeyVault/vaults/secrets",
+              "apiVersion": "2023-07-01",
+              "name": "[format('{0}/{1}', parameters('keyVaultName'), 'azure-ad-client-secret')]",
+              "properties": {
+                "value": "placeholder-will-be-updated-by-script"
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.KeyVault/vaults', parameters('keyVaultName'))]"
+              ]
+            },
+            {
+              "type": "Microsoft.KeyVault/vaults/secrets",
+              "apiVersion": "2023-07-01",
+              "name": "[format('{0}/{1}', parameters('keyVaultName'), 'azure-ad-tenant-id')]",
+              "properties": {
+                "value": "placeholder-will-be-updated-by-script"
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.KeyVault/vaults', parameters('keyVaultName'))]"
+              ]
+            }
+          ],
+          "outputs": {
+            "keyVaultName": {
+              "type": "string",
+              "value": "[parameters('keyVaultName')]"
+            },
+            "keyVaultUri": {
+              "type": "string",
+              "value": "[reference(resourceId('Microsoft.KeyVault/vaults', parameters('keyVaultName')), '2023-07-01').vaultUri]"
+            },
+            "resourceId": {
+              "type": "string",
+              "value": "[resourceId('Microsoft.KeyVault/vaults', parameters('keyVaultName'))]"
+            }
+          }
+        }
+      }
+    },
+    "appConfig": {
+      "type": "Microsoft.Resources/deployments",
+      "apiVersion": "2022-09-01",
+      "name": "appconfig-deployment",
+      "properties": {
+        "expressionEvaluationOptions": {
+          "scope": "inner"
+        },
+        "mode": "Incremental",
+        "parameters": {
+          "appConfigName": {
+            "value": "[variables('appConfigName')]"
+          },
+          "location": {
+            "value": "[parameters('location')]"
+          },
+          "tags": {
+            "value": "[parameters('tags')]"
+          },
+          "environmentName": {
+            "value": "[parameters('environmentName')]"
+          }
+        },
+        "template": {
+          "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+          "languageVersion": "2.0",
+          "contentVersion": "1.0.0.0",
+          "metadata": {
+            "_generator": {
+              "name": "bicep",
+              "version": "0.37.4.10188",
+              "templateHash": "12424444755406771346"
+            }
+          },
+          "parameters": {
+            "appConfigName": {
+              "type": "string",
+              "metadata": {
+                "description": "Azure App Configuration service deployment for ByteBark"
+              }
+            },
+            "location": {
+              "type": "string"
+            },
+            "tags": {
+              "type": "object"
+            },
+            "environmentName": {
+              "type": "string"
+            }
+          },
+          "variables": {
+            "sku": "[if(equals(parameters('environmentName'), 'prod'), 'Standard', 'Free')]"
+          },
+          "resources": {
+            "appConfiguration": {
+              "type": "Microsoft.AppConfiguration/configurationStores",
+              "apiVersion": "2023-03-01",
+              "name": "[parameters('appConfigName')]",
+              "location": "[parameters('location')]",
+              "tags": "[parameters('tags')]",
+              "sku": {
+                "name": "[variables('sku')]"
+              },
+              "properties": {
+                "enablePurgeProtection": "[equals(parameters('environmentName'), 'prod')]",
+                "softDeleteRetentionInDays": "[if(equals(parameters('environmentName'), 'prod'), 7, 1)]",
+                "publicNetworkAccess": "Enabled",
+                "disableLocalAuth": false
+              }
+            },
+            "featureFlagsConfig": {
+              "type": "Microsoft.AppConfiguration/configurationStores/keyValues",
+              "apiVersion": "2023-03-01",
+              "name": "[format('{0}/{1}', parameters('appConfigName'), 'FeatureFlags:Authentication')]",
+              "properties": {
+                "value": "true",
+                "contentType": "application/json"
+              },
+              "dependsOn": [
+                "appConfiguration"
+              ]
+            },
+            "featureFlagsExport": {
+              "type": "Microsoft.AppConfiguration/configurationStores/keyValues",
+              "apiVersion": "2023-03-01",
+              "name": "[format('{0}/{1}', parameters('appConfigName'), 'FeatureFlags:DataExport')]",
+              "properties": {
+                "value": "true",
+                "contentType": "application/json"
+              },
+              "dependsOn": [
+                "appConfiguration"
+              ]
+            },
+            "featureFlagsCosmosDb": {
+              "type": "Microsoft.AppConfiguration/configurationStores/keyValues",
+              "apiVersion": "2023-03-01",
+              "name": "[format('{0}/{1}', parameters('appConfigName'), 'FeatureFlags:CosmosDB')]",
+              "properties": {
+                "value": "true",
+                "contentType": "application/json"
+              },
+              "dependsOn": [
+                "appConfiguration"
+              ]
+            },
+            "appConfig": {
+              "type": "Microsoft.AppConfiguration/configurationStores/keyValues",
+              "apiVersion": "2023-03-01",
+              "name": "[format('{0}/{1}', parameters('appConfigName'), 'App:MaxDataGenerationCount')]",
+              "properties": {
+                "value": "[if(equals(parameters('environmentName'), 'prod'), '10000', '1000')]"
+              },
+              "dependsOn": [
+                "appConfiguration"
+              ]
+            },
+            "rateLimitConfig": {
+              "type": "Microsoft.AppConfiguration/configurationStores/keyValues",
+              "apiVersion": "2023-03-01",
+              "name": "[format('{0}/{1}', parameters('appConfigName'), 'App:RateLimitPerMinute')]",
+              "properties": {
+                "value": "[if(equals(parameters('environmentName'), 'prod'), '100', '50')]"
+              },
+              "dependsOn": [
+                "appConfiguration"
+              ]
+            },
+            "loggingConfig": {
+              "type": "Microsoft.AppConfiguration/configurationStores/keyValues",
+              "apiVersion": "2023-03-01",
+              "name": "[format('{0}/{1}', parameters('appConfigName'), 'Logging:Level')]",
+              "properties": {
+                "value": "[if(equals(parameters('environmentName'), 'prod'), 'Warning', 'Information')]"
+              },
+              "dependsOn": [
+                "appConfiguration"
+              ]
+            },
+            "uiConfig": {
+              "type": "Microsoft.AppConfiguration/configurationStores/keyValues",
+              "apiVersion": "2023-03-01",
+              "name": "[format('{0}/{1}', parameters('appConfigName'), 'UI:Theme')]",
+              "properties": {
+                "value": "auto"
+              },
+              "dependsOn": [
+                "appConfiguration"
+              ]
+            },
+            "uiTitle": {
+              "type": "Microsoft.AppConfiguration/configurationStores/keyValues",
+              "apiVersion": "2023-03-01",
+              "name": "[format('{0}/{1}', parameters('appConfigName'), 'UI:Title')]",
+              "properties": {
+                "value": "ByteBark - Demo Data Generator 🐺"
+              },
+              "dependsOn": [
+                "appConfiguration"
+              ]
+            }
+          },
+          "outputs": {
+            "appConfigName": {
+              "type": "string",
+              "value": "[parameters('appConfigName')]"
+            },
+            "endpoint": {
+              "type": "string",
+              "value": "[reference('appConfiguration').endpoint]"
+            },
+            "connectionString": {
+              "type": "securestring",
+              "metadata": {
+                "description": "App Configuration connection string - used for connecting to centralized configuration"
+              },
+              "value": "[listKeys('appConfiguration', '2023-03-01').value[0].connectionString]"
+            },
+            "resourceId": {
+              "type": "string",
+              "value": "[resourceId('Microsoft.AppConfiguration/configurationStores', parameters('appConfigName'))]"
+            }
+          }
+        }
+      }
+    },
+    "appService": {
+      "type": "Microsoft.Resources/deployments",
+      "apiVersion": "2022-09-01",
+      "name": "appservice-deployment",
+      "properties": {
+        "expressionEvaluationOptions": {
+          "scope": "inner"
+        },
+        "mode": "Incremental",
+        "parameters": {
+          "appServicePlanName": {
+            "value": "[variables('appServicePlanName')]"
+          },
+          "webAppName": {
+            "value": "[variables('webAppName')]"
+          },
+          "location": {
+            "value": "[parameters('location')]"
+          },
+          "tags": {
+            "value": "[parameters('tags')]"
+          },
+          "environmentName": {
+            "value": "[parameters('environmentName')]"
+          },
+          "cosmosDbEndpoint": {
+            "value": "[reference('cosmosDb').outputs.endpoint.value]"
+          },
+          "openAiEndpoint": {
+            "value": "[reference('openAiService').outputs.endpoint.value]"
+          },
+          "appConfigConnectionString": {
+            "value": "[listOutputsWithSecureValues('appConfig', '2022-09-01').connectionString]"
+          },
+          "keyVaultName": {
+            "value": "[reference('keyVault').outputs.keyVaultName.value]"
+          }
+        },
+        "template": {
+          "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+          "contentVersion": "1.0.0.0",
+          "metadata": {
+            "_generator": {
+              "name": "bicep",
+              "version": "0.37.4.10188",
+              "templateHash": "16456065127839597417"
+            }
+          },
+          "parameters": {
+            "appServicePlanName": {
+              "type": "string",
+              "metadata": {
+                "description": "Azure App Service deployment for ByteBark web application"
+              }
+            },
+            "webAppName": {
+              "type": "string"
+            },
+            "location": {
+              "type": "string"
+            },
+            "tags": {
+              "type": "object"
+            },
+            "environmentName": {
+              "type": "string"
+            },
+            "cosmosDbEndpoint": {
+              "type": "string"
+            },
+            "openAiEndpoint": {
+              "type": "string"
+            },
+            "appConfigConnectionString": {
+              "type": "string"
+            },
+            "keyVaultName": {
+              "type": "string"
+            }
+          },
+          "variables": {
+            "appServicePlanSku": "[if(equals(parameters('environmentName'), 'prod'), 'P1v3', 'B1')]",
+            "nodeVersion": "~18"
+          },
+          "resources": [
+            {
+              "type": "Microsoft.Web/serverfarms",
+              "apiVersion": "2023-01-01",
+              "name": "[parameters('appServicePlanName')]",
+              "location": "[parameters('location')]",
+              "tags": "[parameters('tags')]",
+              "sku": {
+                "name": "[variables('appServicePlanSku')]"
+              },
+              "kind": "linux",
+              "properties": {
+                "reserved": true
+              }
+            },
+            {
+              "type": "Microsoft.Web/sites",
+              "apiVersion": "2023-01-01",
+              "name": "[parameters('webAppName')]",
+              "location": "[parameters('location')]",
+              "tags": "[parameters('tags')]",
+              "kind": "app,linux",
+              "identity": {
+                "type": "SystemAssigned"
+              },
+              "properties": {
+                "serverFarmId": "[resourceId('Microsoft.Web/serverfarms', parameters('appServicePlanName'))]",
+                "siteConfig": {
+                  "linuxFxVersion": "[format('NODE|{0}', variables('nodeVersion'))]",
+                  "alwaysOn": "[equals(parameters('environmentName'), 'prod')]",
+                  "ftpsState": "Disabled",
+                  "minTlsVersion": "1.2",
+                  "scmMinTlsVersion": "1.2",
+                  "http20Enabled": true,
+                  "nodeVersion": "[variables('nodeVersion')]",
+                  "appCommandLine": "npm run start",
+                  "appSettings": [
+                    {
+                      "name": "NODE_ENV",
+                      "value": "[parameters('environmentName')]"
+                    },
+                    {
+                      "name": "PORT",
+                      "value": "80"
+                    },
+                    {
+                      "name": "AZURE_OPENAI_ENDPOINT",
+                      "value": "[parameters('openAiEndpoint')]"
+                    },
+                    {
+                      "name": "AZURE_OPENAI_API_KEY",
+                      "value": "[format('@Microsoft.KeyVault(SecretUri=https://{0}.vault.azure.net/secrets/openai-api-key/)', parameters('keyVaultName'))]"
+                    },
+                    {
+                      "name": "AZURE_OPENAI_DEPLOYMENT_NAME",
+                      "value": "gpt-35-turbo"
+                    },
+                    {
+                      "name": "AZURE_OPENAI_API_VERSION",
+                      "value": "2024-02-01"
+                    },
+                    {
+                      "name": "COSMOS_DB_ENDPOINT",
+                      "value": "[parameters('cosmosDbEndpoint')]"
+                    },
+                    {
+                      "name": "COSMOS_DB_KEY",
+                      "value": "[format('@Microsoft.KeyVault(SecretUri=https://{0}.vault.azure.net/secrets/cosmos-db-key/)', parameters('keyVaultName'))]"
+                    },
+                    {
+                      "name": "COSMOS_DB_DATABASE_ID",
+                      "value": "bytebark"
+                    },
+                    {
+                      "name": "COSMOS_DB_CONTAINER_ID",
+                      "value": "datasets"
+                    },
+                    {
+                      "name": "ENABLE_AUTHENTICATION",
+                      "value": "true"
+                    },
+                    {
+                      "name": "AZURE_AD_CLIENT_ID",
+                      "value": "[format('@Microsoft.KeyVault(SecretUri=https://{0}.vault.azure.net/secrets/azure-ad-client-id/)', parameters('keyVaultName'))]"
+                    },
+                    {
+                      "name": "AZURE_AD_CLIENT_SECRET",
+                      "value": "[format('@Microsoft.KeyVault(SecretUri=https://{0}.vault.azure.net/secrets/azure-ad-client-secret/)', parameters('keyVaultName'))]"
+                    },
+                    {
+                      "name": "AZURE_AD_TENANT_ID",
+                      "value": "[format('@Microsoft.KeyVault(SecretUri=https://{0}.vault.azure.net/secrets/azure-ad-tenant-id/)', parameters('keyVaultName'))]"
+                    },
+                    {
+                      "name": "AZURE_AD_REDIRECT_URI",
+                      "value": "[format('https://{0}.azurewebsites.net/auth/callback', parameters('webAppName'))]"
+                    },
+                    {
+                      "name": "SESSION_SECRET",
+                      "value": "[format('@Microsoft.KeyVault(SecretUri=https://{0}.vault.azure.net/secrets/session-secret/)', parameters('keyVaultName'))]"
+                    },
+                    {
+                      "name": "APPINSIGHTS_INSTRUMENTATIONKEY",
+                      "value": "[reference(resourceId('Microsoft.Insights/components', format('{0}-insights', parameters('webAppName'))), '2020-02-02').InstrumentationKey]"
+                    },
+                    {
+                      "name": "APPLICATIONINSIGHTS_CONNECTION_STRING",
+                      "value": "[reference(resourceId('Microsoft.Insights/components', format('{0}-insights', parameters('webAppName'))), '2020-02-02').ConnectionString]"
+                    },
+                    {
+                      "name": "ApplicationInsightsAgent_EXTENSION_VERSION",
+                      "value": "~3"
+                    }
+                  ],
+                  "connectionStrings": [
+                    {
+                      "name": "AppConfig",
+                      "connectionString": "[parameters('appConfigConnectionString')]",
+                      "type": "Custom"
+                    }
+                  ]
+                },
+                "httpsOnly": true,
+                "clientAffinityEnabled": false
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.Insights/components', format('{0}-insights', parameters('webAppName')))]",
+                "[resourceId('Microsoft.Web/serverfarms', parameters('appServicePlanName'))]"
+              ]
+            },
+            {
+              "type": "Microsoft.Insights/components",
+              "apiVersion": "2020-02-02",
+              "name": "[format('{0}-insights', parameters('webAppName'))]",
+              "location": "[parameters('location')]",
+              "tags": "[parameters('tags')]",
+              "kind": "web",
+              "properties": {
+                "Application_Type": "web",
+                "Request_Source": "rest",
+                "WorkspaceResourceId": "[resourceId('Microsoft.OperationalInsights/workspaces', format('{0}-logs', parameters('webAppName')))]"
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.OperationalInsights/workspaces', format('{0}-logs', parameters('webAppName')))]"
+              ]
+            },
+            {
+              "type": "Microsoft.OperationalInsights/workspaces",
+              "apiVersion": "2023-09-01",
+              "name": "[format('{0}-logs', parameters('webAppName'))]",
+              "location": "[parameters('location')]",
+              "tags": "[parameters('tags')]",
+              "properties": {
+                "sku": {
+                  "name": "[if(equals(parameters('environmentName'), 'prod'), 'PerGB2018', 'PerGB2018')]"
+                },
+                "retentionInDays": "[if(equals(parameters('environmentName'), 'prod'), 90, 30)]"
+              }
+            },
+            {
+              "condition": "[equals(parameters('environmentName'), 'prod')]",
+              "type": "Microsoft.Web/sites/slots",
+              "apiVersion": "2023-01-01",
+              "name": "[format('{0}/{1}', parameters('webAppName'), 'staging')]",
+              "location": "[parameters('location')]",
+              "tags": "[parameters('tags')]",
+              "identity": {
+                "type": "SystemAssigned"
+              },
+              "properties": {
+                "serverFarmId": "[resourceId('Microsoft.Web/serverfarms', parameters('appServicePlanName'))]",
+                "siteConfig": {
+                  "linuxFxVersion": "[format('NODE|{0}', variables('nodeVersion'))]",
+                  "alwaysOn": true,
+                  "ftpsState": "Disabled",
+                  "minTlsVersion": "1.2",
+                  "scmMinTlsVersion": "1.2",
+                  "http20Enabled": true,
+                  "nodeVersion": "[variables('nodeVersion')]",
+                  "appCommandLine": "npm run start"
+                },
+                "httpsOnly": true,
+                "clientAffinityEnabled": false
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.Web/serverfarms', parameters('appServicePlanName'))]",
+                "[resourceId('Microsoft.Web/sites', parameters('webAppName'))]"
+              ]
+            }
+          ],
+          "outputs": {
+            "webAppName": {
+              "type": "string",
+              "value": "[parameters('webAppName')]"
+            },
+            "webAppUrl": {
+              "type": "string",
+              "value": "[format('https://{0}', reference(resourceId('Microsoft.Web/sites', parameters('webAppName')), '2023-01-01').defaultHostName)]"
+            },
+            "principalId": {
+              "type": "string",
+              "value": "[reference(resourceId('Microsoft.Web/sites', parameters('webAppName')), '2023-01-01', 'full').identity.principalId]"
+            },
+            "stagingUrl": {
+              "type": "string",
+              "value": "[if(equals(parameters('environmentName'), 'prod'), format('https://{0}-staging.azurewebsites.net', parameters('webAppName')), '')]"
+            },
+            "appInsightsInstrumentationKey": {
+              "type": "string",
+              "value": "[reference(resourceId('Microsoft.Insights/components', format('{0}-insights', parameters('webAppName'))), '2020-02-02').InstrumentationKey]"
+            },
+            "appInsightsConnectionString": {
+              "type": "string",
+              "value": "[reference(resourceId('Microsoft.Insights/components', format('{0}-insights', parameters('webAppName'))), '2020-02-02').ConnectionString]"
+            }
+          }
+        }
+      },
+      "dependsOn": [
+        "appConfig",
+        "cosmosDb",
+        "keyVault",
+        "openAiService"
+      ]
+    },
+    "adAppRegistration": {
+      "type": "Microsoft.Resources/deployments",
+      "apiVersion": "2022-09-01",
+      "name": "ad-app-deployment",
+      "properties": {
+        "expressionEvaluationOptions": {
+          "scope": "inner"
+        },
+        "mode": "Incremental",
+        "parameters": {
+          "appName": {
+            "value": "[format('{0}-bytebark-{1}', parameters('resourcePrefix'), variables('uniqueSuffix'))]"
+          },
+          "webAppUrl": {
+            "value": "[reference('appService').outputs.webAppUrl.value]"
+          }
+        },
+        "template": {
+          "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+          "contentVersion": "1.0.0.0",
+          "metadata": {
+            "_generator": {
+              "name": "bicep",
+              "version": "0.37.4.10188",
+              "templateHash": "14766036400136206653"
+            }
+          },
+          "parameters": {
+            "appName": {
+              "type": "string",
+              "metadata": {
+                "description": "Azure AD App Registration for ByteBark authentication"
+              }
+            },
+            "webAppUrl": {
+              "type": "string"
+            }
+          },
+          "variables": {
+            "redirectUris": [
+              "[format('{0}/auth/callback', parameters('webAppUrl'))]",
+              "[format('{0}/auth/redirect', parameters('webAppUrl'))]"
+            ],
+            "logoutUrl": "[format('{0}/auth/logout', parameters('webAppUrl'))]"
+          },
+          "resources": [],
+          "outputs": {
+            "appRegistrationConfig": {
+              "type": "object",
+              "value": {
+                "displayName": "[parameters('appName')]",
+                "signInAudience": "AzureADMyOrg",
+                "web": {
+                  "redirectUris": "[variables('redirectUris')]",
+                  "logoutUrl": "[variables('logoutUrl')]",
+                  "implicitGrantSettings": {
+                    "enableAccessTokenIssuance": false,
+                    "enableIdTokenIssuance": true
+                  }
+                },
+                "requiredResourceAccess": [
+                  {
+                    "resourceAppId": "00000003-0000-0000-c000-000000000000",
+                    "resourceAccess": [
+                      {
+                        "id": "e1fe6dd8-ba31-4d61-89e7-88639da4683d",
+                        "type": "Scope"
+                      },
+                      {
+                        "id": "64a6cdd6-aab1-4aaf-94b8-3cc8405e90d0",
+                        "type": "Scope"
+                      }
+                    ]
+                  }
+                ],
+                "optionalClaims": {
+                  "idToken": [
+                    {
+                      "name": "email",
+                      "essential": true
+                    },
+                    {
+                      "name": "given_name",
+                      "essential": false
+                    },
+                    {
+                      "name": "family_name",
+                      "essential": false
+                    }
+                  ]
+                }
+              }
+            },
+            "clientId": {
+              "type": "string",
+              "value": "will-be-set-by-deployment-script"
+            },
+            "tenantId": {
+              "type": "string",
+              "value": "[subscription().tenantId]"
+            }
+          }
+        }
+      },
+      "dependsOn": [
+        "appService"
+      ]
+    }
+  },
+  "outputs": {
+    "resourceGroupName": {
+      "type": "string",
+      "value": "[resourceGroup().name]"
+    },
+    "webAppName": {
+      "type": "string",
+      "value": "[variables('webAppName')]"
+    },
+    "webAppUrl": {
+      "type": "string",
+      "value": "[reference('appService').outputs.webAppUrl.value]"
+    },
+    "cosmosDbAccountName": {
+      "type": "string",
+      "value": "[variables('cosmosDbName')]"
+    },
+    "openAiServiceName": {
+      "type": "string",
+      "value": "[variables('openAiName')]"
+    },
+    "appConfigName": {
+      "type": "string",
+      "value": "[variables('appConfigName')]"
+    },
+    "keyVaultName": {
+      "type": "string",
+      "value": "[variables('keyVaultName')]"
+    },
+    "azureAdClientId": {
+      "type": "string",
+      "value": "[reference('adAppRegistration').outputs.clientId.value]"
+    },
+    "deploymentComplete": {
+      "type": "string",
+      "value": "[format('ByteBark infrastructure deployed successfully! Visit {0} to access your application.', reference('appService').outputs.webAppUrl.value)]"
+    }
+  }
+}

@@ -4,7 +4,6 @@
 param keyVaultName string
 param location string
 param tags object
-param adminEmail string
 
 // Variables
 var tenantId = subscription().tenantId

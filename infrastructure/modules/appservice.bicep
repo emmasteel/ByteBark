@@ -7,11 +7,7 @@ param location string
 param tags object
 param environmentName string
 param cosmosDbEndpoint string
-@secure()
-param cosmosDbKey string
 param openAiEndpoint string
-@secure()
-param openAiKey string
 param appConfigConnectionString string
 param keyVaultName string
 
