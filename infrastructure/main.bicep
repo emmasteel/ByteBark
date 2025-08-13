@@ -157,7 +157,6 @@ module keyVault 'modules/keyvault.bicep' = {
     keyVaultName: keyVaultName
     location: location
     tags: tags
-    adminEmail: adminEmail
   }
 }
 
@@ -168,7 +167,6 @@ module appConfig 'modules/appconfig.bicep' = {
     appConfigName: appConfigName
     location: location
     tags: tags
-    environmentName: environmentName
     appConfigSku: appConfigSku
   }
 }
@@ -207,5 +205,5 @@ output openAiServiceName string = openAiName
 output appConfigName string = appConfigName
 output keyVaultName string = keyVaultName
 output azureAdClientId string = adAppRegistration.outputs.clientId
-output logAnalyticsWorkspaceIdOut string = empty(logAnalyticsWorkspaceId) ? logAnalytics.outputs.workspaceId : logAnalyticsWorkspaceId
+output logAnalyticsWorkspaceIdOut string = !empty(logAnalyticsWorkspaceId) ? logAnalyticsWorkspaceId : ''
 output deploymentComplete string = 'ByteBark infrastructure deployed successfully! Visit ${appService.outputs.webAppUrl} to access your application.'
