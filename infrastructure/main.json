@@ -6,7 +6,7 @@
     "_generator": {
       "name": "bicep",
       "version": "0.37.4.10188",
-      "templateHash": "16429296681429291806"
+      "templateHash": "11921449535808622116"
     }
   },
   "parameters": {
@@ -90,6 +90,80 @@
       "metadata": {
         "description": "Tags to apply to all resources"
       }
+    },
+    "chatModelVersion": {
+      "type": "string",
+      "defaultValue": "0125",
+      "metadata": {
+        "description": "Version for the gpt-35-turbo deployment (use 1106 or 0125)."
+      }
+    },
+    "embeddingsModelName": {
+      "type": "string",
+      "defaultValue": "text-embedding-3-small",
+      "metadata": {
+        "description": "Embeddings model name (v3 family)."
+      }
+    },
+    "embeddingsModelVersion": {
+      "type": "string",
+      "defaultValue": "1",
+      "metadata": {
+        "description": "Embeddings model version."
+      }
+    },
+    "cosmosFreeTierEnabled": {
+      "type": "bool",
+      "defaultValue": false,
+      "metadata": {
+        "description": "Enable Azure Cosmos DB Free Tier (not supported on some subscriptions)"
+      }
+    },
+    "appConfigSku": {
+      "type": "string",
+      "defaultValue": "Standard",
+      "allowedValues": [
+        "Free",
+        "Standard"
+      ],
+      "metadata": {
+        "description": "App Configuration SKU"
+      }
+    },
+    "logAnalyticsWorkspaceId": {
+      "type": "string",
+      "defaultValue": "",
+      "metadata": {
+        "description": "Existing Log Analytics workspace resource ID. Leave empty to create one."
+      }
+    },
+    "logAnalyticsWorkspaceName": {
+      "type": "string",
+      "defaultValue": "",
+      "metadata": {
+        "description": "Workspace name used when creating a new Log Analytics workspace (ignored if logAnalyticsWorkspaceId is set)."
+      }
+    },
+    "logAnalyticsWorkspaceResourceGroup": {
+      "type": "string",
+      "defaultValue": "",
+      "metadata": {
+        "description": "Resource group name for the Log Analytics workspace when creating it. Defaults to current RG if empty."
+      }
+    },
+    "logAnalyticsSku": {
+      "type": "string",
+      "defaultValue": "PerGB2018",
+      "metadata": {
+        "description": "SKU for the Log Analytics workspace (when creating)."
+      }
+    },
+    "logAnalyticsRetentionDays": {
+      "type": "int",
+      "defaultValue": 30,
+      "metadata": {
+        "description": "Retention in days for the Log Analytics workspace (when creating)."
+      }
     }
   },
   "variables": {
@@ -99,9 +173,108 @@
     "cosmosDbName": "[format('{0}-cosmos-{1}', parameters('resourcePrefix'), variables('uniqueSuffix'))]",
     "openAiName": "[format('{0}-openai-{1}', parameters('resourcePrefix'), variables('uniqueSuffix'))]",
     "appConfigName": "[format('{0}-config-{1}', parameters('resourcePrefix'), variables('uniqueSuffix'))]",
-    "keyVaultName": "[format('{0}-kv-{1}', parameters('resourcePrefix'), variables('uniqueSuffix'))]"
+    "keyVaultName": "[format('{0}-kv-{1}', parameters('resourcePrefix'), variables('uniqueSuffix'))]",
+    "lawNameEffective": "[if(empty(parameters('logAnalyticsWorkspaceName')), format('{0}-law-{1}', parameters('resourcePrefix'), variables('uniqueSuffix')), parameters('logAnalyticsWorkspaceName'))]",
+    "lawRgEffective": "[if(empty(parameters('logAnalyticsWorkspaceResourceGroup')), resourceGroup().name, parameters('logAnalyticsWorkspaceResourceGroup'))]"
   },
   "resources": {
+    "logAnalytics": {
+      "condition": "[empty(parameters('logAnalyticsWorkspaceId'))]",
+      "type": "Microsoft.Resources/deployments",
+      "apiVersion": "2022-09-01",
+      "name": "loganalytics-deployment",
+      "resourceGroup": "[variables('lawRgEffective')]",
+      "properties": {
+        "expressionEvaluationOptions": {
+          "scope": "inner"
+        },
+        "mode": "Incremental",
+        "parameters": {
+          "workspaceName": {
+            "value": "[variables('lawNameEffective')]"
+          },
+          "location": {
+            "value": "[parameters('location')]"
+          },
+          "tags": {
+            "value": "[parameters('tags')]"
+          },
+          "sku": {
+            "value": "[parameters('logAnalyticsSku')]"
+          },
+          "retentionInDays": {
+            "value": "[parameters('logAnalyticsRetentionDays')]"
+          }
+        },
+        "template": {
+          "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+          "contentVersion": "1.0.0.0",
+          "metadata": {
+            "_generator": {
+              "name": "bicep",
+              "version": "0.37.4.10188",
+              "templateHash": "17307991746010134466"
+            }
+          },
+          "parameters": {
+            "workspaceName": {
+              "type": "string",
+              "metadata": {
+                "description": "Deploys a Log Analytics workspace"
+              }
+            },
+            "location": {
+              "type": "string"
+            },
+            "tags": {
+              "type": "object"
+            },
+            "sku": {
+              "type": "string",
+              "defaultValue": "PerGB2018",
+              "metadata": {
+                "description": "Workspace SKU (e.g., PerGB2018, PerNode, Free)"
+              }
+            },
+            "retentionInDays": {
+              "type": "int",
+              "defaultValue": 30,
+              "metadata": {
+                "description": "Daily data retention in days"
+              }
+            }
+          },
+          "resources": [
+            {
+              "type": "Microsoft.OperationalInsights/workspaces",
+              "apiVersion": "2022-10-01",
+              "name": "[parameters('workspaceName')]",
+              "location": "[parameters('location')]",
+              "tags": "[parameters('tags')]",
+              "properties": {
+                "sku": {
+                  "name": "[parameters('sku')]"
+                },
+                "retentionInDays": "[parameters('retentionInDays')]",
+                "features": {
+                  "enableLogAccessUsingOnlyResourcePermissions": true
+                }
+              }
+            }
+          ],
+          "outputs": {
+            "workspaceId": {
+              "type": "string",
+              "value": "[resourceId('Microsoft.OperationalInsights/workspaces', parameters('workspaceName'))]"
+            },
+            "workspaceName": {
+              "type": "string",
+              "value": "[parameters('workspaceName')]"
+            }
+          }
+        }
+      }
+    },
     "openAiService": {
       "type": "Microsoft.Resources/deployments",
       "apiVersion": "2022-09-01",
@@ -126,6 +299,15 @@
           },
           "keyVaultName": {
             "value": "[variables('keyVaultName')]"
+          },
+          "chatModelVersion": {
+            "value": "[parameters('chatModelVersion')]"
+          },
+          "embeddingsModelName": {
+            "value": "[parameters('embeddingsModelName')]"
+          },
+          "embeddingsModelVersion": {
+            "value": "[parameters('embeddingsModelVersion')]"
           }
         },
         "template": {
@@ -135,7 +317,7 @@
             "_generator": {
               "name": "bicep",
               "version": "0.37.4.10188",
-              "templateHash": "15580300305905685289"
+              "templateHash": "5400966174011360995"
             }
           },
           "parameters": {
@@ -156,13 +338,32 @@
             },
             "keyVaultName": {
               "type": "string"
+            },
+            "chatModelVersion": {
+              "type": "string",
+              "defaultValue": "0125",
+              "metadata": {
+                "description": "Version for the gpt-35-turbo deployment (use 1106 or 0125)."
+              }
+            },
+            "embeddingsModelName": {
+              "type": "string",
+              "defaultValue": "text-embedding-3-small",
+              "metadata": {
+                "description": "Embeddings model name (v3 family)."
+              }
+            },
+            "embeddingsModelVersion": {
+              "type": "string",
+              "defaultValue": "1",
+              "metadata": {
+                "description": "Embeddings model version."
+              }
             }
           },
           "variables": {
             "skuName": "[if(equals(parameters('environmentName'), 'prod'), 'S0', 'S0')]",
             "deploymentName": "gpt-35-turbo",
-            "modelName": "gpt-35-turbo",
-            "modelVersion": "0613",
             "deploymentCapacity": "[if(equals(parameters('environmentName'), 'prod'), 30, 10)]"
           },
           "resources": [
@@ -196,8 +397,8 @@
               "properties": {
                 "model": {
                   "format": "OpenAI",
-                  "name": "[variables('modelName')]",
-                  "version": "[variables('modelVersion')]"
+                  "name": "gpt-35-turbo",
+                  "version": "[parameters('chatModelVersion')]"
                 },
                 "raiPolicyName": "Microsoft.Default"
               },
@@ -206,6 +407,27 @@
                 "capacity": "[variables('deploymentCapacity')]"
               },
               "dependsOn": [
+                "[resourceId('Microsoft.CognitiveServices/accounts', parameters('name'))]"
+              ]
+            },
+            {
+              "type": "Microsoft.CognitiveServices/accounts/deployments",
+              "apiVersion": "2023-05-01",
+              "name": "[format('{0}/{1}', parameters('name'), 'text-embedding-3-small')]",
+              "properties": {
+                "model": {
+                  "format": "OpenAI",
+                  "name": "[parameters('embeddingsModelName')]",
+                  "version": "[parameters('embeddingsModelVersion')]"
+                },
+                "raiPolicyName": "Microsoft.Default"
+              },
+              "sku": {
+                "name": "Standard",
+                "capacity": "[variables('deploymentCapacity')]"
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.CognitiveServices/accounts/deployments', parameters('name'), variables('deploymentName'))]",
                 "[resourceId('Microsoft.CognitiveServices/accounts', parameters('name'))]"
               ]
             },
@@ -227,7 +449,7 @@
                 "capacity": 10
               },
               "dependsOn": [
-                "[resourceId('Microsoft.CognitiveServices/accounts/deployments', parameters('name'), variables('deploymentName'))]",
+                "[resourceId('Microsoft.CognitiveServices/accounts/deployments', parameters('name'), 'text-embedding-3-small')]",
                 "[resourceId('Microsoft.CognitiveServices/accounts', parameters('name'))]"
               ]
             },
@@ -295,6 +517,9 @@
           },
           "keyVaultName": {
             "value": "[variables('keyVaultName')]"
+          },
+          "enableFreeTier": {
+            "value": "[parameters('cosmosFreeTierEnabled')]"
           }
         },
         "template": {
@@ -304,7 +529,7 @@
             "_generator": {
               "name": "bicep",
               "version": "0.37.4.10188",
-              "templateHash": "4707128113773708276"
+              "templateHash": "16231328050904456984"
             }
           },
           "parameters": {
@@ -325,6 +550,13 @@
             },
             "keyVaultName": {
               "type": "string"
+            },
+            "enableFreeTier": {
+              "type": "bool",
+              "defaultValue": false,
+              "metadata": {
+                "description": "Enable Azure Cosmos DB Free Tier (not supported on some subscriptions)"
+              }
             }
           },
           "variables": {
@@ -355,7 +587,7 @@
                 "databaseAccountOfferType": "Standard",
                 "enableAutomaticFailover": false,
                 "enableMultipleWriteLocations": false,
-                "enableFreeTier": "[equals(parameters('environmentName'), 'dev')]",
+                "enableFreeTier": "[parameters('enableFreeTier')]",
                 "publicNetworkAccess": "Enabled",
                 "networkAclBypass": "AzureServices",
                 "capabilities": [
@@ -515,7 +747,7 @@
             "_generator": {
               "name": "bicep",
               "version": "0.37.4.10188",
-              "templateHash": "10874162343112275251"
+              "templateHash": "8027751547585041858"
             }
           },
           "parameters": {
@@ -530,6 +762,20 @@
             },
             "tags": {
               "type": "object"
+            },
+            "purgeProtectionEnabled": {
+              "type": "bool",
+              "defaultValue": false,
+              "metadata": {
+                "description": "Enable purge protection (irreversible once enabled). Leave false to omit setting."
+              }
+            },
+            "softDeleteRetentionDays": {
+              "type": "int",
+              "defaultValue": 90,
+              "metadata": {
+                "description": "Soft delete retention in days (soft delete is always enabled)."
+              }
             }
           },
           "variables": {
@@ -557,9 +803,8 @@
                   "defaultAction": "Allow",
                   "bypass": "AzureServices"
                 },
-                "enableSoftDelete": true,
-                "softDeleteRetentionInDays": 90,
-                "enablePurgeProtection": false
+                "softDeleteRetentionInDays": "[parameters('softDeleteRetentionDays')]",
+                "enablePurgeProtection": "[if(parameters('purgeProtectionEnabled'), true(), null())]"
               }
             },
             {
@@ -643,8 +888,8 @@
           "tags": {
             "value": "[parameters('tags')]"
           },
-          "environmentName": {
-            "value": "[parameters('environmentName')]"
+          "appConfigSku": {
+            "value": "[parameters('appConfigSku')]"
           }
         },
         "template": {
@@ -655,14 +900,14 @@
             "_generator": {
               "name": "bicep",
               "version": "0.37.4.10188",
-              "templateHash": "12424444755406771346"
+              "templateHash": "10289699848080646887"
             }
           },
           "parameters": {
             "appConfigName": {
               "type": "string",
               "metadata": {
-                "description": "Azure App Configuration service deployment for ByteBark"
+                "description": "Deploys Azure App Configuration instance for ByteBark"
               }
             },
             "location": {
@@ -671,141 +916,31 @@
             "tags": {
               "type": "object"
             },
-            "environmentName": {
-              "type": "string"
+            "appConfigSku": {
+              "type": "string",
+              "defaultValue": "Standard",
+              "allowedValues": [
+                "Free",
+                "Standard"
+              ]
             }
           },
-          "variables": {
-            "sku": "[if(equals(parameters('environmentName'), 'prod'), 'Standard', 'Free')]"
-          },
           "resources": {
-            "appConfiguration": {
+            "appConfig": {
               "type": "Microsoft.AppConfiguration/configurationStores",
               "apiVersion": "2023-03-01",
               "name": "[parameters('appConfigName')]",
               "location": "[parameters('location')]",
-              "tags": "[parameters('tags')]",
               "sku": {
-                "name": "[variables('sku')]"
+                "name": "[parameters('appConfigSku')]"
               },
-              "properties": {
-                "enablePurgeProtection": "[equals(parameters('environmentName'), 'prod')]",
-                "softDeleteRetentionInDays": "[if(equals(parameters('environmentName'), 'prod'), 7, 1)]",
-                "publicNetworkAccess": "Enabled",
-                "disableLocalAuth": false
-              }
-            },
-            "featureFlagsConfig": {
-              "type": "Microsoft.AppConfiguration/configurationStores/keyValues",
-              "apiVersion": "2023-03-01",
-              "name": "[format('{0}/{1}', parameters('appConfigName'), 'FeatureFlags:Authentication')]",
-              "properties": {
-                "value": "true",
-                "contentType": "application/json"
-              },
-              "dependsOn": [
-                "appConfiguration"
-              ]
-            },
-            "featureFlagsExport": {
-              "type": "Microsoft.AppConfiguration/configurationStores/keyValues",
-              "apiVersion": "2023-03-01",
-              "name": "[format('{0}/{1}', parameters('appConfigName'), 'FeatureFlags:DataExport')]",
-              "properties": {
-                "value": "true",
-                "contentType": "application/json"
-              },
-              "dependsOn": [
-                "appConfiguration"
-              ]
-            },
-            "featureFlagsCosmosDb": {
-              "type": "Microsoft.AppConfiguration/configurationStores/keyValues",
-              "apiVersion": "2023-03-01",
-              "name": "[format('{0}/{1}', parameters('appConfigName'), 'FeatureFlags:CosmosDB')]",
-              "properties": {
-                "value": "true",
-                "contentType": "application/json"
-              },
-              "dependsOn": [
-                "appConfiguration"
-              ]
-            },
-            "appConfig": {
-              "type": "Microsoft.AppConfiguration/configurationStores/keyValues",
-              "apiVersion": "2023-03-01",
-              "name": "[format('{0}/{1}', parameters('appConfigName'), 'App:MaxDataGenerationCount')]",
-              "properties": {
-                "value": "[if(equals(parameters('environmentName'), 'prod'), '10000', '1000')]"
-              },
-              "dependsOn": [
-                "appConfiguration"
-              ]
-            },
-            "rateLimitConfig": {
-              "type": "Microsoft.AppConfiguration/configurationStores/keyValues",
-              "apiVersion": "2023-03-01",
-              "name": "[format('{0}/{1}', parameters('appConfigName'), 'App:RateLimitPerMinute')]",
-              "properties": {
-                "value": "[if(equals(parameters('environmentName'), 'prod'), '100', '50')]"
-              },
-              "dependsOn": [
-                "appConfiguration"
-              ]
-            },
-            "loggingConfig": {
-              "type": "Microsoft.AppConfiguration/configurationStores/keyValues",
-              "apiVersion": "2023-03-01",
-              "name": "[format('{0}/{1}', parameters('appConfigName'), 'Logging:Level')]",
-              "properties": {
-                "value": "[if(equals(parameters('environmentName'), 'prod'), 'Warning', 'Information')]"
-              },
-              "dependsOn": [
-                "appConfiguration"
-              ]
-            },
-            "uiConfig": {
-              "type": "Microsoft.AppConfiguration/configurationStores/keyValues",
-              "apiVersion": "2023-03-01",
-              "name": "[format('{0}/{1}', parameters('appConfigName'), 'UI:Theme')]",
-              "properties": {
-                "value": "auto"
-              },
-              "dependsOn": [
-                "appConfiguration"
-              ]
-            },
-            "uiTitle": {
-              "type": "Microsoft.AppConfiguration/configurationStores/keyValues",
-              "apiVersion": "2023-03-01",
-              "name": "[format('{0}/{1}', parameters('appConfigName'), 'UI:Title')]",
-              "properties": {
-                "value": "ByteBark - Demo Data Generator 🐺"
-              },
-              "dependsOn": [
-                "appConfiguration"
-              ]
+              "tags": "[parameters('tags')]"
             }
           },
           "outputs": {
-            "appConfigName": {
-              "type": "string",
-              "value": "[parameters('appConfigName')]"
-            },
-            "endpoint": {
-              "type": "string",
-              "value": "[reference('appConfiguration').endpoint]"
-            },
             "connectionString": {
               "type": "securestring",
-              "metadata": {
-                "description": "App Configuration connection string - used for connecting to centralized configuration"
-              },
-              "value": "[listKeys('appConfiguration', '2023-03-01').value[0].connectionString]"
-            },
-            "resourceId": {
-              "type": "string",
-              "value": "[resourceId('Microsoft.AppConfiguration/configurationStores', parameters('appConfigName'))]"
+              "value": "[listKeys('appConfig', '2023-03-01').value[0].connectionString]"
             }
           }
         }
@@ -1261,6 +1396,10 @@
     "azureAdClientId": {
       "type": "string",
       "value": "[reference('adAppRegistration').outputs.clientId.value]"
+    },
+    "logAnalyticsWorkspaceIdOut": {
+      "type": "string",
+      "value": "[if(not(empty(parameters('logAnalyticsWorkspaceId'))), parameters('logAnalyticsWorkspaceId'), '')]"
     },
     "deploymentComplete": {
       "type": "string",

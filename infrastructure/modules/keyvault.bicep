@@ -5,7 +5,6 @@ param keyVaultName string
 param location string
 param tags object
 
-param adminEmail string
 @description('Enable purge protection (irreversible once enabled). Leave false to omit setting.')
 param purgeProtectionEnabled bool = false
 @description('Soft delete retention in days (soft delete is always enabled).')

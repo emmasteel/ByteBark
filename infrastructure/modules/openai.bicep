@@ -19,8 +19,6 @@ param embeddingsModelVersion string = '1'
 // Variables
 var skuName = environmentName == 'prod' ? 'S0' : 'S0' // Standard tier for all environments
 var deploymentName = 'gpt-35-turbo'
-var modelName = 'gpt-35-turbo'
-var modelVersion = '0613'
 var deploymentCapacity = environmentName == 'prod' ? 30 : 10
 
 // Azure OpenAI Service Account
@@ -62,9 +60,6 @@ resource chatDeployment 'Microsoft.CognitiveServices/accounts/deployments@2023-0
     name: 'Standard'
     capacity: deploymentCapacity
   }
-  dependsOn: [
-    openAiAccount
-  ]
 }
 
 // Embeddings deployment (replace ada-002 if present)

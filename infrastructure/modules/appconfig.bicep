@@ -2,11 +2,10 @@
 param appConfigName string
 param location string
 param tags object
-param environmentName string
 @allowed(['Free','Standard'])
 param appConfigSku string = 'Standard'
 
-resource appConfig 'Microsoft.AppConfiguration/configurationStores@2023-05-01' = {
+resource appConfig 'Microsoft.AppConfiguration/configurationStores@2023-03-01' = {
   name: appConfigName
   location: location
   sku: {
@@ -15,5 +14,6 @@ resource appConfig 'Microsoft.AppConfiguration/configurationStores@2023-05-01' =
   tags: tags
 }
 
-output connectionString string = appConfig.listKeys().primaryConnectionString
+@secure()
+output connectionString string = appConfig.listKeys().value[0].connectionString
 

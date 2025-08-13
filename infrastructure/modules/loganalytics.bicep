@@ -11,10 +11,10 @@ resource workspace 'Microsoft.OperationalInsights/workspaces@2022-10-01' = {
   name: workspaceName
   location: location
   tags: tags
-  sku: {
-    name: sku
-  }
   properties: {
+    sku: {
+      name: sku
+    }
     retentionInDays: retentionInDays
     features: {
       enableLogAccessUsingOnlyResourcePermissions: true
