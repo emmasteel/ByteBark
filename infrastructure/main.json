@@ -6,7 +6,7 @@
     "_generator": {
       "name": "bicep",
       "version": "0.37.4.10188",
-      "templateHash": "9589898819014867123"
+      "templateHash": "16429296681429291806"
     }
   },
   "parameters": {
@@ -515,7 +515,7 @@
             "_generator": {
               "name": "bicep",
               "version": "0.37.4.10188",
-              "templateHash": "6722033535276617369"
+              "templateHash": "10874162343112275251"
             }
           },
           "parameters": {
@@ -568,28 +568,6 @@
               "name": "[format('{0}/{1}', parameters('keyVaultName'), 'session-secret')]",
               "properties": {
                 "value": "[variables('sessionSecretValue')]"
-              },
-              "dependsOn": [
-                "[resourceId('Microsoft.KeyVault/vaults', parameters('keyVaultName'))]"
-              ]
-            },
-            {
-              "type": "Microsoft.KeyVault/vaults/secrets",
-              "apiVersion": "2023-07-01",
-              "name": "[format('{0}/{1}', parameters('keyVaultName'), 'openai-api-key')]",
-              "properties": {
-                "value": "placeholder-will-be-updated-by-script"
-              },
-              "dependsOn": [
-                "[resourceId('Microsoft.KeyVault/vaults', parameters('keyVaultName'))]"
-              ]
-            },
-            {
-              "type": "Microsoft.KeyVault/vaults/secrets",
-              "apiVersion": "2023-07-01",
-              "name": "[format('{0}/{1}', parameters('keyVaultName'), 'cosmos-db-key')]",
-              "properties": {
-                "value": "placeholder-will-be-updated-by-script"
               },
               "dependsOn": [
                 "[resourceId('Microsoft.KeyVault/vaults', parameters('keyVaultName'))]"
