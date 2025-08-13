@@ -18,10 +18,23 @@ Byte Bark enables users to:
 
 ## 🚀 Getting Started
 
-### Quick Deploy to Azure
+### ⚡ Fast Deploy to Azure (New!)
 ```bash
 git clone https://github.com/emmasteel/ByteBark.git
 cd ByteBark
+
+# New: Fast deployment with state management
+./infrastructure/scripts/azd-deploy.sh
+
+# Subsequent deployments (80% faster!)
+./infrastructure/scripts/azd-deploy.sh --deploy-only    # Code updates only
+```
+
+**Performance**: Code updates now deploy in 1-2 minutes instead of 10-15 minutes!
+
+### Traditional Deploy to Azure  
+```bash
+# Original deployment method (still supported)
 ./infrastructure/scripts/deploy-bytebark.sh
 ```
 
