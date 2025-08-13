@@ -41,15 +41,23 @@ hooks:
   predeploy:
     posix:
       shell: sh
-      run: npm run build
+      run: |
+        echo "🐺 ByteBark - Preparing for deployment..."
+        npm ci
+        npm run build
+        echo "✅ Build complete - ready for deployment!"
     windows:
       shell: pwsh
-      run: npm run build
+      run: |
+        Write-Host "🐺 ByteBark - Preparing for deployment..."
+        npm ci
+        npm run build
+        Write-Host "✅ Build complete - ready for deployment!"
       
   postdeploy:
     posix:
       shell: sh
-      run: echo "Deployment completed successfully!"
+      run: echo "🎉 ByteBark deployment completed successfully! Application is ready to serve demo data."
     windows:  
       shell: pwsh
-      run: Write-Host "Deployment completed successfully!"
+      run: Write-Host "🎉 ByteBark deployment completed successfully! Application is ready to serve demo data."
