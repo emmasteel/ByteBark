@@ -1,0 +1,55 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/Azure/azure-dev/main/schemas/v1.0/azure.yaml.json
+
+name: bytebark
+metadata:
+  template: bytebark-azure-openai-demo@0.0.1-beta
+
+# Infrastructure configuration
+infra:
+  provider: bicep
+  path: ./infrastructure
+  module: main
+
+# Services configuration
+services:
+  web:
+    project: ./
+    host: appservice
+    language: javascript
+    dist: dist
+    
+# Pipeline configuration  
+pipeline:
+  provider: github
+
+# Environment overrides
+environments:
+  development:
+    variables:
+      ENVIRONMENT: dev
+  
+  staging:
+    variables:
+      ENVIRONMENT: staging
+      
+  production:
+    variables:
+      ENVIRONMENT: prod
+
+# Event hooks
+hooks:
+  predeploy:
+    posix:
+      shell: sh
+      run: npm run build
+    windows:
+      shell: pwsh
+      run: npm run build
+      
+  postdeploy:
+    posix:
+      shell: sh
+      run: echo "Deployment completed successfully!"
+    windows:  
+      shell: pwsh
+      run: Write-Host "Deployment completed successfully!"

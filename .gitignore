@@ -141,8 +141,16 @@ vite.config.ts.timestamp-*
 # Azure / Infrastructure deployment artifacts
 *.zip
 *.tar.gz
-.azure/
 .vscode/
+
+# Azure Developer CLI - ignore deployment state files but keep environment configs
+.azure/environments/*/.*
+.azure/environments/*/.azure-deployment-state.json
+.azure/environments/*/deployment-outputs.json
+.azure/.env
+!.azure/environments/*/.env
+!.azure/environments/*/config.json
+!.azure/README.md
 
 # Temporary deployment files
 /tmp/
