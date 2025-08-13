@@ -1,4 +1,4 @@
-@description('Deploys Azure App Configuration instance for ByteBark')
+@description('Deploys an Azure App Configuration resource')
 param appConfigName string
 param location string
 param tags object
@@ -6,7 +6,7 @@ param environmentName string
 @allowed(['Free','Standard'])
 param appConfigSku string = 'Standard'
 
-resource appConfig 'Microsoft.AppConfiguration/configurationStores@2023-05-01' = {
+resource appConfig 'Microsoft.AppConfiguration/configurationStores@2022-05-01' = {
   name: appConfigName
   location: location
   sku: {
@@ -15,5 +15,6 @@ resource appConfig 'Microsoft.AppConfiguration/configurationStores@2023-05-01' =
   tags: tags
 }
 
-output connectionString string = appConfig.listKeys().primaryConnectionString
+output appConfigResourceId string = appConfig.id
+output connectionString string = listKeys(appConfig.id, appConfig.apiVersion).primaryConnectionString
 

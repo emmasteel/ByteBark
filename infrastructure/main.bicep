@@ -209,3 +209,7 @@ output keyVaultName string = keyVaultName
 output azureAdClientId string = adAppRegistration.outputs.clientId
 output logAnalyticsWorkspaceIdOut string = empty(logAnalyticsWorkspaceId) ? logAnalytics.outputs.workspaceId : logAnalyticsWorkspaceId
 output deploymentComplete string = 'ByteBark infrastructure deployed successfully! Visit ${appService.outputs.webAppUrl} to access your application.'
+
+// Add this output at the end of appconfig.bicep
+// Output connection string from appconfig module
+output connectionString string = appConfig.outputs.connectionString
