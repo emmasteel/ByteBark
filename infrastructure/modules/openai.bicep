@@ -58,6 +58,9 @@ resource chatDeployment 'Microsoft.CognitiveServices/accounts/deployments@2023-0
     name: 'Standard'
     capacity: deploymentCapacity
   }
+  dependsOn: [
+    openAiAccount
+  ]
 }
 
 // Embeddings deployment (replace ada-002 if present)
@@ -76,13 +79,18 @@ resource embeddingsDeployment 'Microsoft.CognitiveServices/accounts/deployments@
     name: 'Standard'
     capacity: deploymentCapacity
   }
+  dependsOn: [
+    chatDeployment
+  ]
 }
 
 // Optional: Deploy GPT-4 model if in production environment
 resource gpt4ModelDeployment 'Microsoft.CognitiveServices/accounts/deployments@2023-05-01' = if (environmentName == 'prod') {
   parent: openAiAccount
   name: 'gpt-4'
-  dependsOn: [chatDeployment, embeddingsDeployment] // Deploy GPT-4 after GPT-3.5 Turbo
+  dependsOn: [
+    embeddingsDeployment
+  ] // ensure strictly after embeddings -> chat -> account
   properties: {
     model: {
       format: 'OpenAI'

@@ -223,6 +223,31 @@ try {
         }
     }
 
+    function Ensure-GraphAccess {
+        param([string]$TenantIdParam)
+        # Try to fetch a Graph token; if it fails, request consent/login for Graph
+        az account get-access-token --resource-type ms-graph -o none 2>$null
+        if ($LASTEXITCODE -ne 0) {
+            Write-ColorOutput "Acquiring Microsoft Graph consent..." -Color "Yellow"
+            switch ($AuthMode) {
+                'sp' {
+                    # Refresh SP login to ensure Graph token availability
+                    Invoke-AzLogin -Mode $AuthMode -TenantIdParam $TenantIdParam -SubscriptionParam $SubscriptionId
+                }
+                'managed' {
+                    Invoke-AzLogin -Mode $AuthMode -TenantIdParam $TenantIdParam -SubscriptionParam $SubscriptionId
+                }
+                default {
+                    # Browser login with Graph scope
+                    $args = @("login","--allow-no-subscriptions","--scope","https://graph.microsoft.com/.default")
+                    if ($TenantIdParam) { $args += @("--tenant",$TenantIdParam) }
+                    az @args | Out-Null
+                    if ($LASTEXITCODE -ne 0) { throw "Failed to acquire Microsoft Graph consent" }
+                }
+            }
+        }
+    }
+
     # Enhanced Azure Authentication Function
     function Initialize-AzureAuthentication($TenantIdParam) {
         Write-ColorOutput "Validating Azure authentication..." -Color "Yellow"
@@ -346,6 +371,14 @@ try {
         return $value -match "^[^\s@]+@[^\s@]+\.[^\s@]+$"
     }
 
+    # Cosmos DB tier selection (standard/free)
+    $cosmosTier = Get-UserInput -Prompt "Cosmos DB tier (standard/free)" -Default "standard" -Validation {
+        param($value)
+        return @('standard','free') -contains $value.ToLower()
+    }
+    $cosmosFreeTier = ($cosmosTier.ToLower() -eq 'free')
+    $cosmosFreeTierLiteral = if ($cosmosFreeTier) { 'true' } else { 'false' }
+
     # Subscription selection (skipped when -SubscriptionId supplied)
     if (-not $SubscriptionId) {
         Write-ColorOutput "`nSelect Azure Subscription:" -Color "Yellow"
@@ -396,7 +429,8 @@ try {
         "environmentName=$Environment",
         "location=$Location",
         "resourcePrefix=$ResourcePrefix",
-        "adminEmail=$adminEmail"
+        "adminEmail=$adminEmail",
+        "cosmosFreeTierEnabled=$cosmosFreeTierLiteral"
     )
 
     # Execute deployment
@@ -416,17 +450,20 @@ try {
 
     # Create Azure AD App Registration
     Write-ColorOutput "`nCreating Azure AD App Registration..." -Color "Yellow"
-    
+    # Ensure Graph token/consent right before Graph operations
+    Ensure-GraphAccess $TenantId
+
     $appName = "$ResourcePrefix-bytebark-app"
     $webAppUrl = $outputs.webAppUrl.value
     $redirectUri = "$webAppUrl/auth/callback"
     
     # Check if app already exists
+    Ensure-GraphAccess $TenantId
     $existingApp = az ad app list --display-name $appName --query "[0].appId" -o tsv
     
     if ([string]::IsNullOrWhiteSpace($existingApp)) {
         Write-ColorOutput "Creating new Azure AD app registration..." -Color "Green"
-        
+        Ensure-GraphAccess $TenantId
         # Create the app registration
         $appId = az ad app create `
             --display-name $appName `
@@ -453,7 +490,7 @@ try {
     } else {
         Write-ColorOutput "Using existing Azure AD app registration..." -Color "Green"
         $appId = $existingApp
-        
+        Ensure-GraphAccess $TenantId
         # Reset client secret
         $clientSecret = az ad app credential reset --id $appId --query "password" -o tsv
         if ($LASTEXITCODE -ne 0) {

@@ -5,9 +5,12 @@ param appConfigName string
 param location string
 param tags object
 param environmentName string
-
-// Variables
-var sku = environmentName == 'prod' ? 'Standard' : 'Free'
+@description('App Configuration SKU')
+@allowed([
+  'Free'
+  'Standard'
+])
+param appConfigSku string = 'Standard'
 
 // App Configuration Service
 resource appConfiguration 'Microsoft.AppConfiguration/configurationStores@2023-03-01' = {
@@ -15,45 +18,65 @@ resource appConfiguration 'Microsoft.AppConfiguration/configurationStores@2023-0
   location: location
   tags: tags
   sku: {
-    name: sku
+    name: appConfigSku
   }
   properties: {
-    enablePurgeProtection: environmentName == 'prod'
-    softDeleteRetentionInDays: environmentName == 'prod' ? 7 : 1
     publicNetworkAccess: 'Enabled'
     disableLocalAuth: false
   }
 }
 
+// Feature flags (use App Config feature flag schema)
+var ffContentType = 'application/vnd.microsoft.appconfig.ff+json;charset=utf-8'
+
+resource featureFlagAuthentication 'Microsoft.AppConfiguration/configurationStores/keyValues@2023-03-01' = {
+  parent: appConfiguration
+  // Key must be ".appconfig.featureflag/<featureName>"
+  name: 'Authentication'
+  properties: {
+    contentType: ffContentType
+    value: string({
+      id: 'Authentication'
+      enabled: true
+      conditions: {
+        client_filters: []
+      }
+    })
+  }
+}
+
+resource featureFlagDataExport 'Microsoft.AppConfiguration/configurationStores/keyValues@2023-03-01' = {
+  parent: appConfiguration
+  name: 'DataExport'
+  properties: {
+    contentType: ffContentType
+    value: string({
+      id: 'DataExport'
+      enabled: true
+      conditions: {
+        client_filters: []
+      }
+    })
+  }
+}
+
+resource featureFlagCosmosDb 'Microsoft.AppConfiguration/configurationStores/keyValues@2023-03-01' = {
+  parent: appConfiguration
+  name: 'CosmosDB'
+  properties: {
+    contentType: ffContentType
+    value: string({
+      id: 'CosmosDB'
+      enabled: true
+      conditions: {
+        client_filters: []
+      }
+    })
+  }
+}
+
 // Configuration values for the application
-resource featureFlagsConfig 'Microsoft.AppConfiguration/configurationStores/keyValues@2023-03-01' = {
-  parent: appConfiguration
-  name: 'FeatureFlags:Authentication'
-  properties: {
-    value: 'true'
-    contentType: 'application/json'
-  }
-}
-
-resource featureFlagsExport 'Microsoft.AppConfiguration/configurationStores/keyValues@2023-03-01' = {
-  parent: appConfiguration
-  name: 'FeatureFlags:DataExport'
-  properties: {
-    value: 'true'
-    contentType: 'application/json'
-  }
-}
-
-resource featureFlagsCosmosDb 'Microsoft.AppConfiguration/configurationStores/keyValues@2023-03-01' = {
-  parent: appConfiguration
-  name: 'FeatureFlags:CosmosDB'
-  properties: {
-    value: 'true'
-    contentType: 'application/json'
-  }
-}
-
-resource appConfig 'Microsoft.AppConfiguration/configurationStores/keyValues@2023-03-01' = {
+resource appSettingMaxDataGeneration 'Microsoft.AppConfiguration/configurationStores/keyValues@2023-03-01' = {
   parent: appConfiguration
   name: 'App:MaxDataGenerationCount'
   properties: {
@@ -96,5 +119,5 @@ resource uiTitle 'Microsoft.AppConfiguration/configurationStores/keyValues@2023-
 // Outputs
 output appConfigName string = appConfiguration.name
 output endpoint string = appConfiguration.properties.endpoint
-output connectionString string = appConfiguration.listKeys().value[0].connectionString
+output connectionString string = listKeys(appConfiguration.id, '2023-03-01').value[0].connectionString
 output resourceId string = appConfiguration.id
