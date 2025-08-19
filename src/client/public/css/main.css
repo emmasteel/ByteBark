@@ -3,7 +3,268 @@
 @import url('base.css');
 @import url('layout.css');
 @import url('components/buttons.css');
+@import url('components/chips.css');
 @import url('components/forms.css');
 @import url('components/cards.css');
 @import url('components/dataset-management.css');
 @import url('utilities.css');
+
+/* === Replace former Glass + Glow panel styles (glassy removed) === */
+
+/* Simplified root (remove translucent panel vars) */
+:root {
+    --bb-bg-solid: #0d1117;
+    --bb-surface: #182030;
+    --bb-surface-alt: #1f2a3a;
+    --bb-border: #243045;
+    --bb-accent: #3aa4ff;
+    --bb-text-soft: #eef3ff;
+    /* New glass + depth design tokens */
+    --bb-glass-bg: rgba(24,32,48,0.55); /* base translucent surface */
+    --bb-glass-bg-alt: rgba(31,42,58,0.65);
+    --bb-glass-border: rgba(255,255,255,0.08);
+    --bb-glass-border-strong: rgba(255,255,255,0.15);
+    --bb-glass-highlight: rgba(255,255,255,0.06);
+    --bb-panel-radius: 18px;
+    --bb-panel-radius-sm: 12px;
+    --bb-blur-sm: 8px;
+    --bb-blur-md: 14px;
+    --bb-transition: 220ms cubic-bezier(.4,.14,.3,1);
+    --bb-shadow-sm: 0 2px 4px -1px rgba(0,0,0,0.4), 0 1px 2px rgba(0,0,0,0.3);
+    --bb-shadow-md: 0 4px 18px -2px rgba(0,0,0,0.55), 0 2px 6px rgba(0,0,0,0.4);
+    --bb-shadow-lg: 0 8px 32px -4px rgba(0,0,0,0.6), 0 4px 12px rgba(0,0,0,0.45);
+}
+
+/* Body: remove layered radial transparency + noise */
+body {
+    background: var(--bb-bg-solid);
+    color: var(--bb-text-soft);
+    -webkit-font-smoothing: antialiased;
+}
+
+/* Panels: solid background, no blur/backdrop-filter */
+.header,
+.generator-form,
+.dataset-management-section,
+.result-section,
+.export-options,
+.data-output {
+    /* Upgraded to glass panels */
+    background: linear-gradient(145deg,var(--bb-glass-bg) 0%, var(--bb-glass-bg-alt) 100%);
+    border: 1px solid var(--bb-glass-border);
+    border-radius: var(--bb-panel-radius);
+    box-shadow: var(--bb-shadow-sm);
+    position: relative;
+    overflow: hidden;
+    backdrop-filter: blur(var(--bb-blur-sm)) saturate(140%);
+    -webkit-backdrop-filter: blur(var(--bb-blur-sm)) saturate(140%);
+    transition: background var(--bb-transition), box-shadow var(--bb-transition), transform var(--bb-transition), border-color var(--bb-transition);
+}
+
+/* Remove glowing radial ::before from header */
+.header { padding: 1.8rem 1.6rem 1.4rem; }
+.header > * { position: static; }
+
+/* Hover: subtle lift without glow */
+/* Interactive hover lift + subtle scale */
+/* Panel hover: remove zoom/translate effect (requested to keep animation only on buttons) */
+.generator-form:hover,
+.dataset-management-section:not(.collapsed):hover,
+.result-section:hover,
+.export-options:hover,
+.data-output:hover {
+    background: linear-gradient(155deg,var(--bb-glass-bg-alt) 0%, var(--bb-glass-bg) 95%);
+    box-shadow: var(--bb-shadow-md);
+    /* transform removed */
+    border-color: var(--bb-glass-border-strong);
+}
+
+/* Override: do NOT brighten the Load Saved Data (dataset) panel on hover */
+/* Remove earlier solid hover override */
+
+/* Remove any prior rule that prevented hover brightening of dataset panel and apply new behavior */
+.dataset-management-section {
+    transition: background .25s ease, box-shadow .25s ease;
+    position: relative;
+}
+
+/* Brighten whole panel on hover to match .generator-form hover */
+/* Inherit unified hover */
+
+/* Keep the header strip at original surface tone (no brightening) */
+.dataset-management-section .section-header {
+    background: var(--bb-surface);
+    margin: -1.6rem -1.6rem 1rem; /* pulls header to panel edges if padding differs */
+    padding: 1.1rem 1.6rem;
+    border-top-left-radius: 12px;
+    border-top-right-radius: 12px;
+    transition: none;
+}
+
+/* Ensure header stays unchanged even on parent hover */
+.dataset-management-section:hover .section-header {
+    background: var(--bb-surface);
+}
+
+/* Buttons (legacy solid style) — apply ONLY to buttons WITHOUT the pill `.btn` class.
+    The pill/glass design lives in components/buttons.css (.btn). Earlier this file
+    overrode all buttons (including export-button etc.), stripping the pill shape.
+    By scoping to button:not(.btn) we preserve pill styling for any element that opts in with .btn. */
+button:not(.btn) {
+    background: linear-gradient(145deg,#2a3a52,#233145);
+    border: 1px solid #32455e;
+    border-radius: 10px;
+    color: var(--bb-text-soft);
+    box-shadow: 0 1px 2px rgba(0,0,0,0.4);
+    transition: background .25s ease, transform .2s ease, box-shadow .25s ease;
+    cursor: pointer;
+    position: relative;
+    overflow: hidden;
+}
+button:not(.btn)::before { content:none; }
+button:not(.btn):hover {
+    background: linear-gradient(145deg,#335071,#2a415c);
+    transform: translateY(-2px);
+    box-shadow: 0 3px 8px rgba(0,0,0,0.45);
+}
+
+/* Inputs / textarea: solid background, no blur */
+input[type="number"],
+textarea {
+    background: #1f2a3a;
+    border: 1px solid #2d3c52;
+    color: var(--bb-text-soft);
+    border-radius: 8px;
+    transition: border-color .25s ease, background .25s ease;
+}
+input[type="number"]:focus,
+textarea:focus {
+    outline: none;
+    border-color: var(--bb-accent);
+    background: #253346;
+    box-shadow: 0 0 0 2px rgba(58,164,255,0.25);
+}
+
+/* JSON output container: solid */
+.json-output {
+    background: #101823;
+    border: 1px solid #223244;
+    border-radius: 10px;
+    box-shadow: inset 0 0 6px rgba(0,0,0,0.55);
+    /* preserve existing padding / typography if previously set */
+}
+
+/* Success message align with new surfaces */
+.success-message {
+    background: #15321f !important;
+    border: 1px solid #2c6e43 !important;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.4);
+}
+
+/* Scrollbar: simplify */
+::-webkit-scrollbar-thumb {
+    background: #2c3b4f;
+    border: 2px solid #0d1117;
+}
+::-webkit-scrollbar-thumb:hover {
+    background: #38506c;
+}
+
+/* Optional: retain glow headers or tone down (remove intense text-shadows) */
+.glow-header,
+.glow-sub {
+    text-shadow: none;
+}
+.glow-title,
+.site-title {
+    text-shadow: none;
+}
+
+/* Footer */
+.footer {
+    opacity: .8;
+    font-size: .75rem;
+    letter-spacing: .5px;
+}
+
+/* Remove backdrop-filter & noise in reduced motion block (no change needed) */
+
+/* === End glassy removal === */
+
+/* Header background override (updated: rgb(13,17,23)) */
+.header {
+    background: rgb(13, 17, 23) !important;
+    border: none !important;
+    box-shadow: none !important;
+}
+
+/* Unified dataset panel hover (replace prior dataset-management-section hover/header overrides) */
+.dataset-management-section {
+    background: var(--bb-surface);
+    transition: background .25s ease, box-shadow .25s ease;
+}
+
+.dataset-management-section .section-header {
+    background: transparent; /* inherit panel color */
+    margin: 0;                /* remove earlier negative margin hack */
+    padding: 0rem 1.2rem 0rem;
+    border-top-left-radius: 0;
+    border-top-right-radius: 0;
+    transition: none;
+}
+
+.dataset-management-section:hover {
+    background: var(--bb-surface-alt);
+    box-shadow: 0 4px 10px rgba(0,0,0,0.5);
+}
+
+/* Ensure inner elements don’t apply their own differing hover shades */
+/* Maintain transparent header on hover */
+.dataset-management-section:hover .section-header { background: transparent; }
+
+/* Remove any prior rules:
+   - .dataset-management-section:hover { background: var(--bb-surface); ... }
+   - .dataset-management-section:hover with header fixed background
+   - .dataset-management-section .section-header { background: var(--bb-surface); margin: -1.6rem ... } */
+
+/* Enhance .site-title with a positioned pseudo-element */
+.site-title {
+    position: relative;
+    z-index: 1;
+}
+
+.site-title::before {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 57%;
+    transform: translate(-50%, -50%);
+    width: clamp(420px, 85vw, 1100px);
+    height: clamp(50px, 6.2vw, 80px);
+    background:
+        radial-gradient(circle at 50% 50%,
+            rgba(58,164,255,0.44) 0%,
+            rgba(58,164,255,0.24) 22%,
+            rgba(58,164,255,0.10) 40%,
+            rgba(58,164,255,0) 60%);
+    filter: blur(20px);
+    opacity: .83;
+    z-index: -1;
+    pointer-events: none;
+}
+
+/* Utility classes for future use */
+.glass-panel { border-radius: var(--bb-panel-radius); background: linear-gradient(145deg,var(--bb-glass-bg) 0%, var(--bb-glass-bg-alt) 100%); backdrop-filter: blur(var(--bb-blur-sm)) saturate(140%); -webkit-backdrop-filter: blur(var(--bb-blur-sm)) saturate(140%); border:1px solid var(--bb-glass-border); box-shadow: var(--bb-shadow-sm); }
+.interactive-hover { transition: transform var(--bb-transition), box-shadow var(--bb-transition); }
+
+/*
+ Design System Notes:
+ - .glass-panel: apply to any block element to give it a frosted translucent surface.
+ - .interactive-hover: pair with :hover styles (see panels above) for consistent motion.
+ - Use --bb-panel-radius / --bb-shadow tokens for consistent depth.
+ - Buttons now use .btn / .generate-button pill style in buttons.css.
+*/
+
+@media (prefers-reduced-motion: reduce) {
+    /* (No panel transform effects to neutralize anymore) */
+}

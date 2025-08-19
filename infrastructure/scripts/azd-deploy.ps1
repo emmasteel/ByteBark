@@ -306,13 +306,20 @@ function Start-InfrastructureDeployment {
 function Start-ApplicationDeployment {
     Write-Warning "Building and deploying application code..."
     
-    # Build the application
-    Write-Info "Building application..."
-    npm run build
-    
+    # Build the application (cross-platform)
+    Write-Info "Building server (TypeScript)..."
+    npm run build:server
     if ($LASTEXITCODE -ne 0) {
-        Write-Error "Application build failed"
+        Write-Error "Server build failed"
         exit 1
+    }
+
+    Write-Info "Copying client assets to dist/ (cross-platform)..."
+    if (!(Test-Path "dist")) { New-Item -ItemType Directory -Path "dist" | Out-Null }
+    if (Test-Path "src/client/public") {
+        Copy-Item -Path "src/client/public" -Destination "dist" -Recurse -Force
+    } else {
+        Write-Warning "Client assets not found at src/client/public; skipping copy"
     }
     
     # Deploy application if we have deployment state
@@ -329,30 +336,52 @@ function Start-ApplicationDeployment {
         Write-Info "Using sanitized deployment state file"
     }
     
-    if (![string]::IsNullOrWhiteSpace($stateFileToUse) -and (Test-CommandExists "jq")) {
-        $webAppName = Get-Content $stateFileToUse | jq -r '.webAppName.value'
-        
+    if (![string]::IsNullOrWhiteSpace($stateFileToUse)) {
+        # Parse web app name with or without jq
+        $webAppName = $null
+        if (Test-CommandExists "jq") {
+            $webAppName = Get-Content $stateFileToUse | jq -r '.webAppName.value'
+        } else {
+            try {
+                $json = Get-Content $stateFileToUse -Raw | ConvertFrom-Json
+                $webAppName = $json.webAppName.value
+            } catch {
+                Write-Warning "Failed to parse deployment state without jq"
+            }
+        }
+
         if ($webAppName -ne "null" -and ![string]::IsNullOrWhiteSpace($webAppName)) {
             Write-Info "Deploying to App Service: $webAppName"
             
             # Create deployment zip
             $zipFile = "bytebark-deploy-$(Get-Date -Format 'yyyyMMdd-HHmmss').zip"
-            
-            # Create zip with application files (requires PowerShell 5.0+ or PowerShell Core)
-            if (Get-Command Compress-Archive -ErrorAction SilentlyContinue) {
-                Compress-Archive -Path "dist", "package.json", "package-lock.json" -DestinationPath $zipFile -Force
-                
-                # Deploy via Azure CLI
-                az webapp deploy --resource-group $resourceGroupName --name $webAppName --src-path $zipFile --type zip
-                
-                # Clean up zip file
-                Remove-Item $zipFile -Force
-                
-                Write-Success "Application deployed successfully!"
-            } else {
-                Write-Warning "Compress-Archive not available. Skipping code deployment."
-                Write-Info "Please use Azure portal or alternative deployment method."
+            $itemsToZip = @()
+            if (Test-Path "dist") { $itemsToZip += "dist" }
+            if (Test-Path "package.json") { $itemsToZip += "package.json" }
+            if (Test-Path "package-lock.json") { $itemsToZip += "package-lock.json" }
+            if ($itemsToZip.Count -eq 0) {
+                Write-Error "No build outputs to package"
+                exit 1
             }
+            Compress-Archive -Path $itemsToZip -DestinationPath $zipFile -Force
+
+            # Deploy via Azure CLI with async + retry to avoid 504s
+            $maxAttempts = 3
+            for ($i = 1; $i -le $maxAttempts; $i++) {
+                Write-Info "Deploy attempt $i of $maxAttempts..."
+                az webapp deploy --resource-group $resourceGroupName --name $webAppName --src-path $zipFile --type zip --restart true --async true
+                if ($LASTEXITCODE -eq 0) { break }
+                Start-Sleep -Seconds (10 * $i)
+            }
+            if ($LASTEXITCODE -ne 0) {
+                Remove-Item $zipFile -Force
+                Write-Error "Application deployment failed after $maxAttempts attempts."
+                exit 1
+            }
+
+            # Clean up zip file
+            Remove-Item $zipFile -Force
+            Write-Success "Application deployed successfully!"
         } else {
             Write-Warning "Web app name not found in deployment state. Skipping code deployment."
         }

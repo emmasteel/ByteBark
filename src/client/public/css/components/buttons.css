@@ -1,152 +1,163 @@
-/* Button Components - Consolidated button styles for all button types */
+/* Button Components - Pill glass aesthetic inspired by modern framework landing pages
+ *
+ * Usage guidance:
+ *   For any new button introduced in future features, add the class `btn` (and an optional
+ *   semantic modifier class, e.g. `export-button`, `logout-btn`, etc.). The `.btn` class provides
+ *   the base pill/glass style (radius 999px, gradient, backdrop blur). Modifier classes should
+ *   only adjust sizing or theme gradient colors. This ensures all buttons remain visually
+ *   consistent without duplicating styles.
+ */
 
-/* Base button styling with gradient border system */
-.generate-button {
-    width: 100%;
-    padding: 15px 20px;
-    background: transparent;
-    color: #ffffff;
-    border: 2px solid transparent;
-    border-radius: 6px;
-    background-image:
-        linear-gradient(#1f242d, #1f242d),                    /* inner slightly lighter grey */
-        linear-gradient(90deg,#389cff 0%, #3000a0 100%);      /* border gradient */
-    background-origin: padding-box, border-box;
-    background-clip: padding-box, border-box;
-    font-size: 1.1rem;
-    font-weight: 600;
-    cursor: pointer;
-    transition: transform 0.15s ease, filter 0.15s ease;
-    letter-spacing: 0.5px;
-}
-
-.generate-button:hover:not(:disabled) {
-    filter: brightness(1.1);
-    transform: translateY(-1px);
-}
-
-.generate-button:disabled {
-    background-image:
-        linear-gradient(#2d333b, #2d333b),                    /* darker grey inner */
-        linear-gradient(90deg,#555c66 0%, #3d434d 100%);      /* grey border gradient */
-    color: #9ca3af;
-    cursor: not-allowed;
-    transform: none;
-    filter: none;
-}
-
-/* Export buttons - smaller versions of the main button */
-.export-button {
-    padding: 10px 16px;
-    background: transparent;
-    color: #ffffff;
-    border: 2px solid transparent;
-    border-radius: 6px;
-    background-image:
-        linear-gradient(#1f242d, #1f242d),      /* lighter dark grey inner */
-        linear-gradient(90deg,#389cff 0%,#3000a0 100%);
-    background-origin: padding-box, border-box;
-    background-clip: padding-box, border-box;
-    font-size: 0.9rem;
-    font-weight: 600;
-    cursor: pointer;
-    transition: transform 0.15s ease, filter 0.15s ease;
-    text-decoration: none;
+/* Generic pill button */
+.btn,
+.generate-button,
+.export-button,
+.logout-btn,
+.cosmos-save-button,
+.view-saved-datasets-btn { /* removed .load-datasets-button */
+    --btn-bg: rgba(31,42,58,0.55);
+    --btn-bg-alt: rgba(31,42,58,0.75);
+    --btn-border: rgba(255,255,255,0.12);
+    --btn-border-strong: rgba(255,255,255,0.22);
+    position: relative;
     display: inline-flex;
     align-items: center;
-    gap: 5px;
-}
-
-.export-button:hover:not(:disabled) {
-    filter: brightness(1.1);
-    transform: translateY(-1px);
-}
-
-.export-button:disabled {
-    background-image:
-        linear-gradient(#2d333b, #2d333b),
-        linear-gradient(90deg,#555c66 0%, #3d434d 100%);
-    color: #9ca3af;
-    cursor: not-allowed;
-    transform: none;
-    filter: none;
-}
-
-.export-button.active {
-    background-image:
-        linear-gradient(#1f242d, #1f242d),
-        linear-gradient(90deg,#1f6feb 0%, #3000a0 100%);
-}
-
-/* Individual export button gradients */
-/* Download button - blue to purple */
-#downloadBtn {
-    background-image:
-        linear-gradient(#1f242d, #1f242d),                 /* inner fill */
-        linear-gradient(
-            90deg,
-            #add6ff 0%,           /* quick white flash (~5 %) */
-            #add6ff 5%,
-            #389cff 25%,          /* bright blue */
-            #3000a0 100%          /* deep purple */
-        );
-}
-
-/* Preview button - purple to blue */
-#previewBtn {
-    background-image:
-        linear-gradient(#1f242d, #1f242d),
-        linear-gradient(90deg,#3000a0 0%, #943ada 100%);
-}
-
-/* Disabled states for specific buttons */
-#downloadBtn:disabled {
-    background-image:
-        linear-gradient(#2d333b, #2d333b),
-        linear-gradient(90deg,#555c66 0%, #3d434d 100%);
-    color: #9ca3af;
-}
-
-#previewBtn:disabled {
-    background-image:
-        linear-gradient(#2d333b, #2d333b),
-        linear-gradient(90deg,#3d434d 0%, #555c66 100%);
-}
-
-/* Cosmos save button - special purple styling */
-.cosmos-save-button {
-    background: #943ada !important;
-}
-
-.cosmos-save-button:hover:not(:disabled) {
-    background: #7833ae !important;
-}
-
-/* Logout button - simple red button */
-.logout-btn {
-    background: #f85149;
-    color: white;
-    border: none;
-    padding: 4px 8px;
-    border-radius: 4px;
-    font-size: 0.8rem;
+    justify-content: center;
+    gap: .65rem;
+    padding: 14px 26px;
+    font-size: 1.05rem;
+    font-weight: 600;
+    letter-spacing: .5px;
+    line-height: 1.1;
+    color: #fff;
+    background: linear-gradient(145deg,var(--btn-bg) 0%, var(--btn-bg-alt) 100%);
+    border: 1px solid var(--btn-border);
+    border-radius: 999px;
+    backdrop-filter: blur(14px) saturate(150%);
+    -webkit-backdrop-filter: blur(14px) saturate(150%);
     cursor: pointer;
-    transition: background 0.15s ease;
+    transition: background var(--bb-transition), transform var(--bb-transition), box-shadow var(--bb-transition), border-color var(--bb-transition), filter var(--bb-transition);
+    box-shadow: 0 2px 4px -1px rgba(0,0,0,0.4), 0 1px 2px rgba(0,0,0,0.35), inset 0 0 0 1px rgba(255,255,255,0.04);
+    text-decoration: none;
+    overflow: hidden;
+    -webkit-tap-highlight-color: transparent;
 }
 
-.logout-btn:hover {
-    background: #da3633;
+/* Make specific buttons adapt width */
+.generate-button { width:100%; }
+.view-saved-datasets-btn { width:100%; }
+/* removed .load-datasets-button width rule */
+.export-button { padding:10px 20px; font-size:.9rem; width:auto; }
+.logout-btn { padding:6px 14px; font-size:.75rem; font-weight:600; letter-spacing:.5px; }
+
+.btn::before,
+.generate-button::before,
+.export-button::before,
+.cosmos-save-button::before,
+.logout-btn::before,
+.view-saved-datasets-btn::before { /* removed .load-datasets-button::before */
+    content:"";
+    position:absolute;
+    inset:0;
+    background: radial-gradient(circle at 30% 20%, rgba(255,255,255,0.28), transparent 60%);
+    mix-blend-mode: overlay;
+    opacity:.55;
+    pointer-events:none;
+    transition: opacity var(--bb-transition), transform var(--bb-transition);
 }
 
-/* Responsive button adjustments */
+.btn:hover:not(:disabled),
+.generate-button:hover:not(:disabled),
+.export-button:hover:not(:disabled),
+.cosmos-save-button:hover:not(:disabled),
+.logout-btn:hover:not(:disabled),
+.view-saved-datasets-btn:hover:not(:disabled) { /* removed .load-datasets-button:hover */
+    transform: translateY(-3px) scale(1.015);
+    box-shadow: 0 6px 24px -4px rgba(0,0,0,0.55), 0 3px 10px rgba(0,0,0,0.45);
+    border-color: var(--btn-border-strong);
+    background: linear-gradient(155deg,var(--btn-bg-alt) 0%, var(--btn-bg) 95%);
+}
+.btn:hover::before,
+.generate-button:hover::before,
+.export-button:hover::before,
+.cosmos-save-button:hover::before,
+.logout-btn:hover::before,
+.view-saved-datasets-btn:hover::before { /* removed .load-datasets-button:hover::before */
+    opacity:.85; 
+    transform: scale(1.08); 
+}
+
+.btn:active:not(:disabled),
+.generate-button:active:not(:disabled),
+.export-button:active:not(:disabled),
+.cosmos-save-button:active:not(:disabled),
+.logout-btn:active:not(:disabled),
+.view-saved-datasets-btn:active:not(:disabled) { /* removed .load-datasets-button:active */
+    transform: translateY(-1px) scale(.995);
+    box-shadow: 0 3px 12px -2px rgba(0,0,0,0.6), 0 2px 6px rgba(0,0,0,0.5) inset;
+}
+
+.btn:focus-visible,
+.generate-button:focus-visible,
+.export-button:focus-visible,
+.cosmos-save-button:focus-visible,
+.logout-btn:focus-visible,
+.view-saved-datasets-btn:focus-visible { /* removed .load-datasets-button:focus-visible */
+    outline: 2px solid var(--bb-accent); 
+    outline-offset: 2px; 
+}
+
+/* Active state accent ring */
+.generate-button:focus-visible,
+.view-saved-datasets-btn:focus-visible { /* removed .load-datasets-button */
+    box-shadow: 0 0 0 3px rgba(58,164,255,0.35), 0 0 0 1px var(--bb-accent);
+}
+
+/* Disabled */
+.btn:disabled,
+.generate-button:disabled,
+.export-button:disabled,
+.cosmos-save-button:disabled,
+.logout-btn:disabled,
+.view-saved-datasets-btn:disabled { /* removed .load-datasets-button:disabled */
+    cursor: not-allowed;
+    opacity:.55;
+    filter: grayscale(.25) brightness(.85);
+    transform:none;
+    box-shadow:none;
+}
+
+/* Themed variants */
+#downloadBtn { background: linear-gradient(120deg,#4db5ff 0%,#389cff 35%,#4f37d6 70%, #943ada 100%); border:1px solid rgba(130,200,255,0.35); }
+#previewBtn { background: linear-gradient(120deg,#3000a0 0%, #943ada 100%); border:1px solid rgba(200,150,255,0.3); }
+.cosmos-save-button { background: linear-gradient(135deg,#b063ff 0%,#943ada 60%, #6e24aa 100%) !important; }
+.logout-btn { background:#f85149; border:1px solid rgba(255,255,255,0.15); }
+.logout-btn:hover:not(:disabled) { background:#da3633; }
+
+/* Responsive adjustments */
 @media (max-width: 768px) {
-    .generate-button {
-        font-size: 1rem;
-        padding: 12px 16px;
+    .generate-button { font-size:1rem; padding:12px 20px; }
+    .export-button { width:100%; justify-content:center; }
+    .view-saved-datasets-btn { font-size:1rem; padding:12px 20px; }
+    /* removed .load-datasets-button responsive rule */
+}
+
+/* Reduced motion */
+@media (prefers-reduced-motion: reduce) {
+    .btn:hover:not(:disabled),
+    .generate-button:hover:not(:disabled),
+    .export-button:hover:not(:disabled),
+    .cosmos-save-button:hover:not(:disabled),
+    .logout-btn:hover:not(:disabled),
+    .view-saved-datasets-btn:hover:not(:disabled) { /* removed .load-datasets-button */
+        transform:none; 
     }
-    
-    .export-button {
-        width: 100%;
-        justify-content: center;
+    .btn:active:not(:disabled),
+    .generate-button:active:not(:disabled),
+    .export-button:active:not(:disabled),
+    .cosmos-save-button:active:not(:disabled),
+    .logout-btn:active:not(:disabled),
+    .view-saved-datasets-btn:active:not(:disabled) { /* removed .load-datasets-button */
+        transform:none; 
     }
 }

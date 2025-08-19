@@ -6,10 +6,11 @@
     <title>🐺 Byte Bark - Demo Data Generator</title>
 
     <link rel="stylesheet" href="css/main.css">
+    <!-- (inline glass/glow styles moved to css/main.css) -->
 </head>
 <body>
     <div class="header">
-        <h1>🐺 Byte Bark</h1>
+        <h1 class="site-title">🐺 Byte Bark</h1>
         <p>AI-Powered Demo Data Generation</p>
         <div id="authInfo" class="auth-info"></div>
     </div>
@@ -18,7 +19,7 @@
         <!-- Dataset Management Section -->
         <div class="dataset-management-section collapsed" id="datasetManagementSection">
             <div class="section-header" id="datasetHeader">
-                <h2>🗃️ Load Saved Data</h2>
+                <h2 class="glow-header">🗃️ Load Saved Data</h2>
                 <span class="arrow">▼</span>
             </div>
             <div class="section-body">
@@ -27,8 +28,8 @@
                 </p>
                 
                 <div class="dataset-controls">
-                    <button class="load-datasets-button" id="loadDatasetsBtn">
-                        📋 View Saved Datasets
+                    <button class="btn generate-button" id="loadDatasetsBtn">
+                        View Saved Datasets
                     </button>
                     <div class="dataset-selector-wrapper" id="datasetSelectorWrapper">
                         <div class="dataset-search">
@@ -57,7 +58,7 @@
 
         <div class="generator-form">
 <!--            <h2>🐺 Demo Data Generator</h2>-->
-            <h2>🧬 Generate New Data</h2>
+            <h2 class="glow-header">🧬 Generate New Data</h2>
             <p class="description">
                 Generate realistic demo data using AI. Describe what kind of data you need and how many items you'd like.
             </p>
@@ -91,7 +92,7 @@
 
 
 
-                <button type="submit" class="generate-button" id="generateBtn">
+                <button type="submit" class="btn generate-button" id="generateBtn">
                     Generate Data
                 </button>
             </form>
@@ -107,38 +108,29 @@
         </div>
 
         <div class="result-section" id="resultSection">
-            <h3>✅ Generated Data</h3>
+            <h3 class="glow-header">✅ Generated Data</h3>
             <div class="metadata" id="metadata">
             </div>
             
             <div class="export-options">
-                <h4>🐾 Export Options</h4>
+                <h4 class="glow-sub">🐾 Export Options</h4>
                 <div class="format-selection">
-                    <div class="format-option">
-                        <input type="radio" id="formatJson" name="exportFormat" value="json" checked>
-                        <label for="formatJson">JSON</label>
-                    </div>
-                    <div class="format-option">
-                        <input type="radio" id="formatCsv" name="exportFormat" value="csv">
-                        <label for="formatCsv">CSV</label>
-                    </div>
-                    <div class="format-option">
-                        <input type="radio" id="formatXml" name="exportFormat" value="xml">
-                        <label for="formatXml">XML</label>
-                    </div>
-                    <div class="format-option">
-                        <input type="radio" id="formatFixed" name="exportFormat" value="fixed-width">
-                        <label for="formatFixed">Fixed-Width</label>
+                    <!-- Accessible choice chips replacing radio inputs -->
+                    <div class="chip-group" id="exportFormatChips" role="radiogroup" aria-label="Export format">
+                        <div class="chip" role="radio" aria-checked="true" tabindex="0" data-format="json">JSON</div>
+                        <div class="chip" role="radio" aria-checked="false" tabindex="-1" data-format="csv">CSV</div>
+                        <div class="chip" role="radio" aria-checked="false" tabindex="-1" data-format="xml">XML</div>
+                        <div class="chip" role="radio" aria-checked="false" tabindex="-1" data-format="fixed-width">Fixed-Width</div>
                     </div>
                 </div>
                 <div class="export-buttons">
-                    <button class="export-button" id="downloadBtn">
+                    <button class="btn export-button" id="downloadBtn">
                         📥 Download Selected Format
                     </button>
-                    <button class="export-button" id="previewBtn">
-                        👀 Preview Format
+                    <button class="btn export-button" id="previewBtn">
+                        👀 Preview
                     </button>
-                    <button class="export-button cosmos-save-button" id="saveToCosmosBtn">
+                    <button class="btn export-button cosmos-save-button" id="saveToCosmosBtn">
                         🐺 Save to Azure Cosmos DB
                     </button>
                 </div>
@@ -174,7 +166,10 @@
         const downloadBtn = document.getElementById('downloadBtn');
         const previewBtn = document.getElementById('previewBtn');
         const saveToCosmosBtn = document.getElementById('saveToCosmosBtn');
-        const formatRadios = document.querySelectorAll('input[name="exportFormat"]');
+    // Choice chips (accessible radio replacement)
+    const chipGroup = document.getElementById('exportFormatChips');
+    const chips = chipGroup ? Array.from(chipGroup.querySelectorAll('.chip[role="radio"]')) : [];
+    let currentExportFormat = 'json'; // mirrors previously checked radio
         const exportErrorMessage = document.getElementById('exportErrorMessage');
         const exportErrorText = document.getElementById('exportErrorText');
 
@@ -306,8 +301,7 @@
 
         async function previewFormat() {
             if (!currentData) return;
-            
-            const selectedFormat = document.querySelector('input[name="exportFormat"]:checked').value;
+            const selectedFormat = currentExportFormat;
             
             // Hide any existing export errors
             hideExportError();
@@ -339,8 +333,7 @@
 
         async function downloadFormat() {
             if (!currentData) return;
-            
-            const selectedFormat = document.querySelector('input[name="exportFormat"]:checked').value;
+            const selectedFormat = currentExportFormat;
             
             // Hide any existing export errors
             hideExportError();
@@ -723,12 +716,65 @@
         previewBtn.addEventListener('click', previewFormat);
         saveToCosmosBtn.addEventListener('click', saveToCosmosDb);
         
-        // Update preview when format changes
-        formatRadios.forEach(radio => {
-            radio.addEventListener('change', (e) => {
-                updatePreview(e.target.value);
+        // --- Choice Chip Logic (keyboard & click) ---
+        function setSelectedFormat(format, focus = false) {
+            if (currentExportFormat === format) return;
+            currentExportFormat = format;
+            chips.forEach(chip => {
+                const isActive = chip.dataset.format === format;
+                chip.setAttribute('aria-checked', isActive ? 'true' : 'false');
+                chip.tabIndex = isActive ? 0 : -1;
+            });
+            updatePreview(format);
+            if (focus) {
+                const active = chips.find(c => c.dataset.format === format);
+                if (active) active.focus();
+            }
+        }
+
+        function moveSelection(delta) {
+            if (!chips.length) return;
+            const idx = chips.findIndex(c => c.dataset.format === currentExportFormat);
+            let next = (idx + delta + chips.length) % chips.length;
+            const nextFormat = chips[next].dataset.format;
+            setSelectedFormat(nextFormat, true);
+        }
+
+        chips.forEach(chip => {
+            chip.addEventListener('click', () => {
+                setSelectedFormat(chip.dataset.format, false);
+            });
+            chip.addEventListener('keydown', (e) => {
+                switch (e.key) {
+                    case ' ':
+                    case 'Enter':
+                        e.preventDefault();
+                        setSelectedFormat(chip.dataset.format, false);
+                        break;
+                    case 'ArrowRight':
+                    case 'ArrowDown':
+                        e.preventDefault();
+                        moveSelection(1);
+                        break;
+                    case 'ArrowLeft':
+                    case 'ArrowUp':
+                        e.preventDefault();
+                        moveSelection(-1);
+                        break;
+                    case 'Home':
+                        e.preventDefault();
+                        setSelectedFormat(chips[0].dataset.format, true);
+                        break;
+                    case 'End':
+                        e.preventDefault();
+                        setSelectedFormat(chips[chips.length - 1].dataset.format, true);
+                        break;
+                }
             });
         });
+
+        // Ensure initial preview is synchronized with currentExportFormat (JSON by default)
+        // (showResult also calls updatePreview('json'))
 
         // Dataset management event listeners
         loadDatasetsBtn.addEventListener('click', loadDatasets);
