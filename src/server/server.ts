@@ -50,12 +50,20 @@ app.get('/api/health', (req, res) => {
 });
 
 // Serve the main HTML file for all other routes (protected)
+// In production: serve the built React app from dist/public/index.html
+// In development: this should not be reached as users should access the Vite dev server on port 3000
 app.get('*', requireAuth, (req, res) => {
-  const htmlPath = process.env.NODE_ENV === 'production'
-    ? path.join(__dirname, 'public', 'index.html')  // dist/public/index.html when built
-    : path.join(__dirname, '../client/public', 'index.html');  // src/client/public/index.html when in dev
-    
-  res.sendFile(htmlPath);
+  if (process.env.NODE_ENV === 'production') {
+    const htmlPath = path.join(__dirname, 'public', 'index.html');  // dist/public/index.html when built
+    res.sendFile(htmlPath);
+  } else {
+    // In development, users should access the Vite dev server directly on port 3000
+    res.status(404).json({
+      error: 'Development Mode',
+      message: 'In development, please access the React app directly at http://localhost:3000',
+      note: 'This server (port 3001) only provides API endpoints in development mode.'
+    });
+  }
 });
 
 // Error handling middleware
