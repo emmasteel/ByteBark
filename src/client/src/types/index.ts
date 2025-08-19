@@ -1,0 +1,42 @@
+export interface User {
+  name: string;
+  email: string;
+}
+
+export interface AuthStatus {
+  isEnabled: boolean;
+  isAuthenticated: boolean;
+  user?: User;
+}
+
+export interface DemoDataMetadata {
+  prompt: string;
+  count: number;
+  generatedAt: string;
+  source: string;
+}
+
+export interface DemoDataResponse {
+  data: any[];
+  metadata: DemoDataMetadata;
+}
+
+export interface Dataset {
+  id: string;
+  prompt: string;
+  count: number;
+  createdAt: string;
+  data: any[];
+}
+
+export interface ExportFormat {
+  id: 'json' | 'csv' | 'xml' | 'fixed-width';
+  label: string;
+}
+
+export type LoadingState = 'idle' | 'loading' | 'success' | 'error';
+
+export interface AppError {
+  message: string;
+  type?: 'general' | 'export' | 'dataset';
+}

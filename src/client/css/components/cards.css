@@ -1,0 +1,200 @@
+/* Card Components - Result sections, metadata displays, and data output */
+
+/* Result section upgraded to glass panel (base style also in main.css) */
+.result-section {
+    background: linear-gradient(145deg, rgba(31,42,58,0.55) 0%, rgba(31,42,58,0.75) 100%);
+    border: 1px solid rgba(255,255,255,0.08);
+    padding: 24px;
+    border-radius: 18px;
+    margin-top: 20px;
+    display: none;
+    backdrop-filter: blur(8px) saturate(140%);
+    -webkit-backdrop-filter: blur(8px) saturate(140%);
+    transition: background var(--bb-transition), transform var(--bb-transition), box-shadow var(--bb-transition), border-color var(--bb-transition);
+}
+
+.result-section.show {
+    display: block;
+}
+
+.result-section h3 {
+    color: #7dd3fc;
+    font-size: 1.3rem;
+    margin-bottom: 20px;
+    font-weight: 600;
+}
+
+/* Export options section */
+ .export-options {
+    background: linear-gradient(145deg, rgba(24,32,48,0.55) 0%, rgba(24,32,48,0.75) 100%);
+    border: 1px solid rgba(255,255,255,0.08);
+    padding: 15px 18px;
+    border-radius: 16px;
+    margin-bottom: 20px;
+    backdrop-filter: blur(8px) saturate(140%);
+    -webkit-backdrop-filter: blur(8px) saturate(140%);
+    transition: background var(--bb-transition), transform var(--bb-transition), box-shadow var(--bb-transition), border-color var(--bb-transition);
+}
+
+.export-options h4 {
+    color: #ffffff;
+    font-size: 1.1rem;
+    margin-bottom: 15px;
+    font-weight: 600;
+}
+
+.export-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+/* Metadata display */
+.metadata {
+    background: linear-gradient(145deg, rgba(24,32,48,0.55) 0%, rgba(24,32,48,0.75) 100%);
+    border: 1px solid rgba(255,255,255,0.08);
+    padding: 15px 18px;
+    border-radius: 16px;
+    margin-bottom: 20px;
+    backdrop-filter: blur(8px) saturate(140%);
+    -webkit-backdrop-filter: blur(8px) saturate(140%);
+    transition: background var(--bb-transition), transform var(--bb-transition), box-shadow var(--bb-transition), border-color var(--bb-transition);
+}
+
+.metadata p {
+    margin: 5px 0;
+    color: #e6edf3;
+}
+
+.metadata strong {
+    color: #58a6ff;
+}
+
+/* Data output section */
+.data-output h4 {
+    color: #f0f6fc;
+    font-size: 1.1rem;
+    margin-bottom: 15px;
+    font-weight: 600;
+}
+
+.json-output {
+    background: rgba(10,16,24,0.75);
+    color: #e6edf3;
+    padding: 20px;
+    border-radius: 14px;
+    overflow-x: auto;
+    font-family: 'SF Mono', Monaco, 'Cascadia Code', 'Roboto Mono', Consolas, 'Courier New', monospace;
+    font-size: 0.9rem;
+    line-height: 1.45;
+    max-height: 500px;
+    overflow-y: auto;
+    border: 1px solid rgba(255,255,255,0.07);
+    white-space: pre-wrap;
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+}
+
+/* Loading states */
+.loading {
+    display: none;
+    text-align: center;
+    color: #58a6ff;
+    font-size: 1.1rem;
+    margin: 20px 0;
+}
+
+.loading.show {
+    display: block;
+}
+
+/* Error message cards */
+.error-message {
+    background: linear-gradient(145deg, rgba(60,15,18,0.55) 0%, rgba(60,15,18,0.75) 100%);
+    border: 1px solid #f85149;
+    border-radius: 16px;
+    padding: 20px;
+    margin-bottom: 30px;
+    display: none;
+    backdrop-filter: blur(8px) saturate(140%);
+    -webkit-backdrop-filter: blur(8px) saturate(140%);
+}
+
+.error-message.show {
+    display: block;
+}
+
+.error-message h3 {
+    color: #f85149;
+    font-size: 1.2rem;
+    margin-bottom: 10px;
+    font-weight: 600;
+}
+
+.error-message p {
+    color: #ffa198;
+}
+
+.export-error-message {
+    background: linear-gradient(145deg, rgba(60,15,18,0.55) 0%, rgba(60,15,18,0.75) 100%);
+    border: 1px solid #f85149;
+    border-radius: 14px;
+    padding: 15px 18px;
+    margin-top: 15px;
+    display: none;
+    backdrop-filter: blur(8px) saturate(140%);
+    -webkit-backdrop-filter: blur(8px) saturate(140%);
+}
+
+.export-error-message.show {
+    display: block;
+}
+
+.export-error-message h4 {
+    color: #f85149;
+    font-size: 1rem;
+    margin-bottom: 8px;
+    font-weight: 600;
+}
+
+.export-error-message p {
+    color: #ffa198;
+    margin: 0;
+}
+
+/* Success message styling */
+.success-message {
+    background: linear-gradient(145deg, rgba(13,41,23,0.55) 0%, rgba(13,41,23,0.75) 100%);
+    border: 1px solid #238636;
+    border-radius: 16px;
+    padding: 16px 20px;
+    margin: 16px 0;
+    color: #7dd3fc;
+    backdrop-filter: blur(8px) saturate(140%);
+    -webkit-backdrop-filter: blur(8px) saturate(140%);
+}
+
+/* Hover interactive scaling removed (keep motion only on buttons) */
+.result-section:hover,
+.export-options:hover,
+.metadata:hover {
+    /* No transform; retain subtle visual emphasis */
+    box-shadow: 0 4px 16px -4px rgba(0,0,0,0.5);
+    border-color: rgba(255,255,255,0.12);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    /* No transform to neutralize */
+}
+
+.success-message h3 {
+    color: #7dd3fc;
+    font-weight: 600;
+}
+
+/* Responsive card adjustments */
+@media (max-width: 768px) {
+    .export-buttons {
+        flex-direction: column;
+    }
+}
