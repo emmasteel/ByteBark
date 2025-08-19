@@ -6,7 +6,7 @@ This document describes how ByteBark is prepared and deployed to Azure App Servi
 
 ByteBark is a full-stack application with:
 
-- **Frontend**: Single-page application built with vanilla HTML/CSS/JavaScript
+- **Frontend**: React.js single-page application with TypeScript
 - **Backend**: Node.js/Express server with TypeScript
 - **Deployment**: Azure App Services via Azure Developer CLI (azd)
 
@@ -15,14 +15,15 @@ ByteBark is a full-stack application with:
 ### Local Development
 For local development, the application runs with:
 - Server files served directly from `src/server/` (via ts-node/nodemon)  
-- Static files served from `src/client/public/`
+- React app served via Vite dev server from `src/client/` with hot reload
 
 ### Production Build
 For production deployment, the build process:
 
 1. **Compiles TypeScript server code** to `dist/` directory
-2. **Copies static frontend files** from `src/client/public/` to `dist/public/`
-3. **Configures server** to serve static files from the correct location based on environment
+2. **Builds React application** using Vite from `src/client/` to `dist/public/`
+3. **Copies CSS assets** from `src/client/css/` to `dist/public/css/`
+4. **Configures server** to serve built React app from the correct location
 
 ### Build Scripts
 
@@ -32,7 +33,8 @@ npm run build
 
 # Individual build steps  
 npm run build:server  # Compile TypeScript server
-npm run build:client  # Copy static files to dist/public
+npm run build:client  # Build React app with Vite
+npm run copy:assets   # Copy CSS assets
 ```
 
 ## Deployment Process
