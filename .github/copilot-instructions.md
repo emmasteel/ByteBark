@@ -120,7 +120,7 @@ infrastructure/
 - Implement proper parameter validation
 - Use naming conventions consistent with Azure standards
 - Include comprehensive resource tagging
-- Ensure easily readble and not overly complex for ease of management
+- Ensure easily readable and not overly complex for ease of management
 
 ## Testing Strategy
 
@@ -181,5 +181,26 @@ infrastructure/
 - Use feature flags for controlled rollouts
 - Maintain separate environments for dev/staging/prod
 - Implement proper secrets management
+
+## Code Style and Conventions
+- Follow consistent naming conventions across all files and directories
+- Use descriptive variable and function names that clearly indicate purpose
+- Implement consistent indentation and formatting (use Prettier configuration)
+- Write self-documenting code with clear, concise comments where necessary
+- Follow established patterns for file organization and imports
+
+## Error Handling and Logging
+- Implement consistent error handling patterns across all services
+- Use structured logging with appropriate log levels
+- Include contextual information in error messages for debugging
+- Implement proper error boundaries in React components
+- Handle network failures and API errors gracefully
+
+## Git and Version Control
+- Use conventional commit messages (feat:, fix:, docs:, etc.)
+- Keep commits atomic and focused on single changes
+- Write descriptive pull request descriptions
+- Include relevant issue references in commits and PRs
+- Maintain a clean git history with meaningful commit messages
 
 When generating code suggestions, always consider the user experience impact and favor solutions that create intuitive, accessible, and performant applications. Prioritize code that is maintainable, testable, and follows the established architectural patterns outlined above.
