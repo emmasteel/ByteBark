@@ -18,8 +18,14 @@ const SidebarNav: React.FC = () => {
 
   return (
     <nav className="sidebar-nav" aria-label="Secondary">
-      <div className="sidebar-logo" onClick={() => dispatch({ type: 'SET_VIEW', payload: 'hero' })}>
+      <div 
+        className="sidebar-logo" 
+        onClick={() => dispatch({ type: 'SET_VIEW', payload: 'hero' })}
+        data-tooltip="Home"
+        aria-label="Home"
+      >
         🐺
+        <span className="label" aria-hidden="true">Home</span>
       </div>
       <ul>
         {items.map(item => (
