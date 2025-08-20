@@ -5,9 +5,13 @@ import ErrorDisplay from './ErrorDisplay';
 
 const DATASETS_PER_PAGE = 10;
 
-const DatasetManagement: React.FC = () => {
+interface DatasetManagementProps {
+  startExpanded?: boolean;
+}
+
+const DatasetManagement: React.FC<DatasetManagementProps> = ({ startExpanded }) => {
   const { state, dispatch } = useAppContext();
-  const [isCollapsed, setIsCollapsed] = useState(true);
+  const [isCollapsed, setIsCollapsed] = useState(startExpanded ? false : true);
   const [isLoadingDatasets, setIsLoadingDatasets] = useState(false);
 
   const handleToggleCollapse = () => {

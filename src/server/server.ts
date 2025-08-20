@@ -11,6 +11,7 @@ import './types/session'; // Import session type extensions
 
 const app = express();
 const port = process.env.PORT || 3001;
+const clientPort = process.env.CLIENT_PORT || process.env.VITE_PORT || 3000; // Added: expected frontend (Vite) port in dev
 
 // Middleware
 app.use(cors());
@@ -76,12 +77,16 @@ app.use((err: any, req: express.Request, res: express.Response, next: express.Ne
 });
 
 app.listen(port, () => {
-  console.log(`🐺 Byte Bark server running on port ${port}`);
+  console.log(`🐺 Byte Bark API server running on http://localhost:${port}`);
   console.log(`Environment: ${process.env.NODE_ENV || 'development'}`);
+  if (process.env.NODE_ENV === 'production') {
+    console.log('Frontend UI is served from the same origin (production build).');
+  } else {
+    console.log(`Frontend UI (Vite dev server) expected at http://localhost:${clientPort}`);
+  }
   console.log(`Authentication: ${authConfig.isEnabled ? 'ENABLED' : 'DISABLED (debug mode)'}`);
   if (authConfig.isEnabled && !isAuthConfigured()) {
     console.warn('⚠️  Authentication is enabled but not fully configured. Users will see an error when trying to log in.');
     console.warn('   Set ENABLE_AUTHENTICATION=false to disable auth, or configure Azure AD environment variables.');
   }
-  console.log(`Open http://localhost:${port} to view the app`);
 });

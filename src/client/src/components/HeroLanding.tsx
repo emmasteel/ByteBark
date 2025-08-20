@@ -1,0 +1,37 @@
+import React from 'react';
+import { useAppContext } from '../hooks/useAppContext';
+
+const HeroLanding: React.FC = () => {
+  const { dispatch } = useAppContext();
+
+  const navigate = (view: 'load' | 'generate' | 'config') => {
+    dispatch({ type: 'SET_VIEW', payload: view });
+  };
+
+  return (
+    <div className="hero-landing">
+      <div className="hero-center">
+  <div className="hero-logo-wrapper">
+    <h1 className="site-title hero-site-title brand-shared" data-brand="logo" aria-label="Byte Bark">🐺 Byte Bark</h1>
+  </div>
+        <p className="hero-tagline">AI-Powered Demo Data Generation</p>
+        <div className="hero-actions" role="navigation" aria-label="Primary">
+          <button className="hero-icon" onClick={() => navigate('load')}>
+            <span className="icon" role="img" aria-label="Load Saved Data">🗃️</span>
+            <span className="label">Load Data</span>
+          </button>
+          <button className="hero-icon" onClick={() => navigate('generate')}>
+            <span className="icon" role="img" aria-label="Generate New Data">🧬</span>
+            <span className="label">Generate</span>
+          </button>
+          <button className="hero-icon" onClick={() => navigate('config')}>
+            <span className="icon" role="img" aria-label="Configuration">⚙️</span>
+            <span className="label">Config</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default HeroLanding;

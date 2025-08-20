@@ -7,18 +7,11 @@
     border-bottom: none;           /* remove line below header */
 }
 
-.header h1 {
+.header h1 { /* keep sizing here; gradient moved to .site-title for reuse */
     font-size: 5rem;
     font-weight: 700;
     margin-bottom: 10px;
     display: inline-block;
-    background-image: linear-gradient(110deg,#ffffff 0%,#389cff 20%,#3000a0 90%, #943ada 100%);
-    background-size: 100%;
-    background-repeat: repeat;
-    -webkit-background-clip: text;
-    background-clip: text;
-    -webkit-text-fill-color: transparent !important;
-    color: transparent !important;
 }
 
 .header p {

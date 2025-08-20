@@ -10,6 +10,8 @@ interface AppState {
   filteredDatasets: Dataset[];
   currentPage: number;
   searchTerm: string;
+  // Which main view is currently active: hero landing, load (saved data), generate (new data), or config
+  currentView: 'hero' | 'load' | 'generate' | 'config';
   loadingStates: {
     generate: LoadingState;
     datasets: LoadingState;
@@ -30,6 +32,7 @@ type AppAction =
   | { type: 'SET_SELECTED_DATASET'; payload: Dataset | null }
   | { type: 'SET_SEARCH_TERM'; payload: string }
   | { type: 'SET_CURRENT_PAGE'; payload: number }
+  | { type: 'SET_VIEW'; payload: AppState['currentView'] }
   | { type: 'SET_LOADING'; payload: { type: keyof AppState['loadingStates']; state: LoadingState } }
   | { type: 'SET_ERROR'; payload: { type: keyof AppState['errors']; error: AppError | null } }
   | { type: 'CLEAR_ERRORS' };
@@ -43,6 +46,7 @@ const initialState: AppState = {
   filteredDatasets: [],
   currentPage: 1,
   searchTerm: '',
+  currentView: 'hero',
   loadingStates: {
     generate: 'idle',
     datasets: 'idle',
@@ -84,6 +88,8 @@ function appReducer(state: AppState, action: AppAction): AppState {
       };
     case 'SET_CURRENT_PAGE':
       return { ...state, currentPage: action.payload };
+    case 'SET_VIEW':
+      return { ...state, currentView: action.payload };
     case 'SET_LOADING':
       return {
         ...state,

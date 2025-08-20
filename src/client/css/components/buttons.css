@@ -161,3 +161,29 @@
         transform:none; 
     }
 }
+
+/* ------------------------------------------------------------------
+ * Legacy Solid Button Style (non-pill)
+ * Applies to any native button element lacking the `.btn` class.
+ * Maintained for backward compatibility with older components.
+ * Prefer using `.btn` variants for new UI work.
+ * ------------------------------------------------------------------ */
+button:not(.btn) {
+    background: transparent;
+    border: none;
+    border-radius: 10px;
+    color: var(--bb-text-soft);
+    box-shadow: none;
+    transition: background .25s ease, transform .2s ease, box-shadow .25s ease, color .25s ease;
+    cursor: pointer;
+    position: relative;
+    padding: 8px 14px;
+    line-height: 1.1;
+}
+button:not(.btn)::before { content:""; position:absolute; inset:0; border-radius:inherit; background:rgba(255,255,255,0.04); opacity:0; transition: opacity .3s ease; }
+button:not(.btn):hover, button:not(.btn):focus-visible {
+    background: rgba(255,255,255,0.06);
+    box-shadow: 0 2px 6px -2px rgba(0,0,0,0.55), 0 1px 2px rgba(0,0,0,0.4);
+}
+button:not(.btn):hover::before, button:not(.btn):focus-visible::before { opacity:1; }
+button:not(.btn):active { transform: translateY(0); box-shadow: 0 1px 3px -1px rgba(0,0,0,0.55); }
