@@ -111,3 +111,5 @@
         gap: 10px;
     }
 }
+
+/* (Removed ad-hoc generate button centering; use .btn-center utility instead) */

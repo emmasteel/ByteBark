@@ -82,7 +82,7 @@ const DataGeneration: React.FC = () => {
 
         <button
           type="submit"
-          className="btn generate-button"
+          className="btn generate-button btn-center"
           disabled={isLoading}
         >
           {isLoading ? 'Generating...' : 'Generate Data'}

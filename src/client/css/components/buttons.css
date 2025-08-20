@@ -44,8 +44,10 @@
 }
 
 /* Make specific buttons adapt width */
-.generate-button { width:100%; }
-.view-saved-datasets-btn { width:100%; }
+/* Default buttons now auto-size; use .btn-block to opt into full width */
+.generate-button { width:auto; }
+.view-saved-datasets-btn { width:auto; }
+.btn-block { width:100%; }
 /* removed .load-datasets-button width rule */
 .export-button { padding:10px 20px; font-size:.9rem; width:auto; }
 .logout-btn { padding:6px 14px; font-size:.75rem; font-weight:600; letter-spacing:.5px; }
@@ -139,6 +141,8 @@
     .generate-button { font-size:1rem; padding:12px 20px; }
     .export-button { width:100%; justify-content:center; }
     .view-saved-datasets-btn { font-size:1rem; padding:12px 20px; }
+    /* Auto promote buttons to block on narrow screens if container flex not wrapping nicely */
+    .btn-responsive-block { width:100%; }
     /* removed .load-datasets-button responsive rule */
 }
 
@@ -187,3 +191,17 @@ button:not(.btn):hover, button:not(.btn):focus-visible {
 }
 button:not(.btn):hover::before, button:not(.btn):focus-visible::before { opacity:1; }
 button:not(.btn):active { transform: translateY(0); box-shadow: 0 1px 3px -1px rgba(0,0,0,0.55); }
+
+/* --------------------------------------------------------------
+ * Utility: Center a single button element horizontally within
+ * its direct parent container WITHOUT altering sibling layout.
+ * Usage: Add class `btn-center` alongside `btn` on a button.
+ * Effect: Converts to block, auto horizontal margins, intrinsic width.
+ * Does not force width:100%; combine with .btn-block if needed.
+ * -------------------------------------------------------------- */
+.btn-center {
+    display: block !important; /* ensure block for margin auto */
+    margin-left: auto !important;
+    margin-right: auto !important;
+    width: fit-content !important; /* shrink to its content */
+}

@@ -95,7 +95,7 @@ const DatasetManagement: React.FC<DatasetManagementProps> = ({ startExpanded }) 
         
         <div className="dataset-controls">
           <button
-            className="btn generate-button"
+            className="btn view-saved-datasets-btn btn-center"
             onClick={handleLoadDatasets}
             disabled={isLoadingDatasets}
           >
