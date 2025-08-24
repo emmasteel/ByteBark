@@ -38,10 +38,41 @@ class ApiService {
   }
 
   async exportData(data: any[], metadata: any, format: string) {
-    return this.fetchApi('/api/demo-data/export', {
+    const response = await fetch('/api/demo-data/export', {
       method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
       body: JSON.stringify({ data, metadata, format }),
     });
+
+    if (!response.ok) {
+      const error = await response.text();
+      throw new Error(error || `HTTP error! status: ${response.status}`);
+    }
+
+    // Get filename from Content-Disposition header
+    const contentDisposition = response.headers.get('Content-Disposition');
+    let filename = `bytebark-demo-data.${format === 'fixed-width' ? 'txt' : format}`;
+    
+    if (contentDisposition) {
+      const filenameMatch = contentDisposition.match(/filename="([^"]+)"/);
+      if (filenameMatch) {
+        filename = filenameMatch[1];
+      }
+    }
+
+    // Get MIME type from response
+    const mimeType = response.headers.get('Content-Type') || 'text/plain';
+    
+    // Get the raw content as text
+    const content = await response.text();
+
+    return {
+      content,
+      filename,
+      mimeType
+    };
   }
 
   async saveToCosmosDb(data: any[], metadata: any) {
