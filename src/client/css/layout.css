@@ -36,5 +36,4 @@
     border-top: none;              /* remove line above footer */
 }
 
-/* accordion behaviour */
-.dataset-management-section.collapsed .section-body { display:none; }
+/* Removed accordion collapse behavior (panels always expanded) */

@@ -10,17 +10,11 @@ const exportFormats: ExportFormat[] = [
   { id: 'fixed-width', label: 'Fixed-Width' },
 ];
 
-interface ExportOptionsProps {
-  onPreviewUpdate: (format: ExportFormat['id']) => void;
-}
-
-const ExportOptions: React.FC<ExportOptionsProps> = ({ onPreviewUpdate }) => {
+const ExportOptions: React.FC = () => {
   const { state, dispatch } = useAppContext();
   const [isExporting, setIsExporting] = useState(false);
 
-  useEffect(() => {
-    onPreviewUpdate(state.selectedExportFormat);
-  }, [state.selectedExportFormat, onPreviewUpdate]);
+  // Preview is generated automatically elsewhere; no side-effect needed here
 
   const handleFormatSelect = (formatId: ExportFormat['id']) => {
     dispatch({ type: 'SET_EXPORT_FORMAT', payload: formatId });
@@ -135,12 +129,6 @@ const ExportOptions: React.FC<ExportOptionsProps> = ({ onPreviewUpdate }) => {
           disabled={isExporting}
         >
           📥 Download Selected Format
-        </button>
-        <button
-          className="btn export-button"
-          onClick={onPreviewUpdate.bind(null, state.selectedExportFormat)}
-        >
-          👀 Preview
         </button>
         <button
           className="btn export-button cosmos-save-button"

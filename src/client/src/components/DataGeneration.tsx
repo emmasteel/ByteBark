@@ -45,7 +45,7 @@ const DataGeneration: React.FC = () => {
 
   return (
     <div className="generator-form">
-      <h2 className="glow-header">🧬 Generate New Data</h2>
+      <div className="panel-header"><h2 className="glow-header panel-title">🧬 Generate New Data</h2></div>
       <p className="description">
         Generate realistic demo data using AI. Describe what kind of data you need and how many items you'd like.
       </p>

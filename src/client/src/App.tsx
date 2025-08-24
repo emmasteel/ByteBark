@@ -46,7 +46,7 @@ const AppContent: React.FC = () => {
     case 'load':
       mainContent = (
         <div className="single-view">
-          <DatasetManagement startExpanded />
+          <DatasetManagement />
         </div>
       );
       break;

@@ -9,12 +9,13 @@ const ResultDisplay: React.FC = () => {
   const [previewContent, setPreviewContent] = useState('');
 
   const updatePreview = async (format: ExportFormat['id']) => {
-    if (!state.currentData) return;
+    const currentData = state.currentData;
+    if (!currentData) return;
 
     try {
       const response = await apiService.exportData(
-        state.currentData.data,
-        state.currentData.metadata,
+        currentData.data,
+        currentData.metadata,
         format
       );
       // The export API returns { content, mimeType, filename }
@@ -26,20 +27,20 @@ const ResultDisplay: React.FC = () => {
         let content = '';
         switch (format) {
           case 'json':
-            content = JSON.stringify(state.currentData.data, null, 2);
+            content = JSON.stringify(currentData.data, null, 2);
             break;
           case 'csv':
-            if (state.currentData.data.length > 0) {
-              const headers = Object.keys(state.currentData.data[0]);
+            if (currentData.data.length > 0) {
+              const headers = Object.keys(currentData.data[0]);
               content = headers.join(',') + '\n';
-              content += state.currentData.data.map(row => 
+              content += currentData.data.map(row => 
                 headers.map(header => `"${String(row[header] || '').replace(/"/g, '""')}"`).join(',')
               ).join('\n');
             }
             break;
           case 'xml':
             content = '<?xml version="1.0" encoding="UTF-8"?>\n<root>\n';
-            content += state.currentData.data.map(item => {
+            content += currentData.data.map(item => {
               let itemXml = '  <item>\n';
               Object.entries(item).forEach(([key, value]) => {
                 itemXml += `    <${key}>${String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')}</${key}>\n`;
@@ -50,17 +51,17 @@ const ResultDisplay: React.FC = () => {
             content += '</root>';
             break;
           case 'fixed-width':
-            if (state.currentData.data.length > 0) {
-              const headers = Object.keys(state.currentData.data[0]);
+            if (currentData.data.length > 0) {
+              const headers = Object.keys(currentData.data[0]);
               const maxWidths = headers.reduce((acc, header) => {
                 acc[header] = Math.max(
                   header.length,
-                  ...state.currentData.data.map(row => String(row[header] || '').length)
+                  ...currentData.data.map(row => String(row[header] || '').length)
                 );
                 return acc;
               }, {} as Record<string, number>);
               content = headers.map(h => h.padEnd(maxWidths[h])).join(' ') + '\n';
-              content += state.currentData.data.map(row =>
+              content += currentData.data.map(row =>
                 headers.map(h => String(row[h] || '').padEnd(maxWidths[h])).join(' ')
               ).join('\n');
             }
@@ -94,7 +95,7 @@ const ResultDisplay: React.FC = () => {
         <p><strong>Source:</strong> {metadata.source}</p>
       </div>
       
-      <ExportOptions onPreviewUpdate={updatePreview} />
+  <ExportOptions />
       
       <div className="data-output">
         <h4>Data Preview:</h4>

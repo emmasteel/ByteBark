@@ -1,22 +1,13 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useAppContext } from '../hooks/useAppContext';
 import { apiService } from '../services/api';
 import ErrorDisplay from './ErrorDisplay';
 
 const DATASETS_PER_PAGE = 10;
 
-interface DatasetManagementProps {
-  startExpanded?: boolean;
-}
-
-const DatasetManagement: React.FC<DatasetManagementProps> = ({ startExpanded }) => {
+const DatasetManagement: React.FC = () => {
   const { state, dispatch } = useAppContext();
-  const [isCollapsed, setIsCollapsed] = useState(startExpanded ? false : true);
   const [isLoadingDatasets, setIsLoadingDatasets] = useState(false);
-
-  const handleToggleCollapse = () => {
-    setIsCollapsed(!isCollapsed);
-  };
 
   const handleLoadDatasets = async () => {
     setIsLoadingDatasets(true);
@@ -82,12 +73,10 @@ const DatasetManagement: React.FC<DatasetManagementProps> = ({ startExpanded }) 
   const totalPages = Math.ceil(state.filteredDatasets.length / DATASETS_PER_PAGE);
 
   return (
-    <div className={`dataset-management-section ${isCollapsed ? 'collapsed' : ''}`}>
-      <div className="section-header" onClick={handleToggleCollapse}>
-        <h2 className="glow-header">🗃️ Load Saved Data</h2>
-        <span className="arrow">{isCollapsed ? '▼' : '▲'}</span>
+    <div className="dataset-management-section">
+      <div className="panel-header">
+        <h2 className="glow-header panel-title">🗃️ Load Saved Data</h2>
       </div>
-      
       <div className="section-body">
         <p className="description">
           Load and work with previously saved datasets from your Cosmos DB.

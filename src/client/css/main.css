@@ -33,6 +33,14 @@
     --bb-shadow-sm: 0 2px 4px -1px rgba(0,0,0,0.4), 0 1px 2px rgba(0,0,0,0.3);
     --bb-shadow-md: 0 4px 18px -2px rgba(0,0,0,0.55), 0 2px 6px rgba(0,0,0,0.4);
     --bb-shadow-lg: 0 8px 32px -4px rgba(0,0,0,0.6), 0 4px 12px rgba(0,0,0,0.45);
+    /* Panel header tokens */
+    --bb-panel-header-bg: rgba(255,255,255,0.02);
+    --bb-panel-header-bg-hover: rgba(255,255,255,0.05);
+    --bb-panel-header-border: rgba(255,255,255,0.06);
+    --bb-panel-header-padding: 0.85rem 1.1rem 0.75rem;
+    --bb-panel-header-radius: 12px;
+    --bb-panel-header-font-size: 1.9rem;
+    --bb-panel-header-font-weight: 600;
 }
 
 /* Brand shared element dynamic sizing vars */
@@ -52,6 +60,9 @@ body {
     background: var(--bb-bg-solid);
     color: var(--bb-text-soft);
     -webkit-font-smoothing: antialiased;
+    /* Prevent horizontal layout shift when a vertical scrollbar appears on long pages */
+    scrollbar-gutter: stable both-edges; /* modern browsers */
+    overflow-y: scroll; /* fallback to always reserve space (ensures consistency) */
 }
 
 /* Panels: solid background, no blur/backdrop-filter */
@@ -81,7 +92,7 @@ body {
 /* Interactive hover lift + subtle scale */
 /* Panel hover: remove zoom/translate effect (requested to keep animation only on buttons) */
 .generator-form:hover,
-.dataset-management-section:not(.collapsed):hover,
+.dataset-management-section:hover,
 .result-section:hover,
 .export-options:hover,
 .data-output:hover {
@@ -104,19 +115,7 @@ body {
 /* Inherit unified hover */
 
 /* Keep the header strip at original surface tone (no brightening) */
-.dataset-management-section .section-header {
-    background: var(--bb-surface);
-    margin: -1.6rem -1.6rem 1rem; /* pulls header to panel edges if padding differs */
-    padding: 1.1rem 1.6rem;
-    border-top-left-radius: 12px;
-    border-top-right-radius: 12px;
-    transition: none;
-}
-
-/* Ensure header stays unchanged even on parent hover */
-.dataset-management-section:hover .section-header {
-    background: var(--bb-surface);
-}
+/* Old .section-header styles removed (replaced by shared .panel-header) */
 
 
 /* Inputs / textarea: solid background, no blur */
@@ -189,34 +188,7 @@ textarea:focus {
     box-shadow: none !important;
 }
 
-/* Unified dataset panel hover (replace prior dataset-management-section hover/header overrides) */
-.dataset-management-section {
-    background: var(--bb-surface);
-    transition: background .25s ease, box-shadow .25s ease;
-}
-
-.dataset-management-section .section-header {
-    background: transparent; /* inherit panel color */
-    margin: 0;                /* remove earlier negative margin hack */
-    padding: 0rem 1.2rem 0rem;
-    border-top-left-radius: 0;
-    border-top-right-radius: 0;
-    transition: none;
-}
-
-.dataset-management-section:hover {
-    background: var(--bb-surface-alt);
-    box-shadow: 0 4px 10px rgba(0,0,0,0.5);
-}
-
-/* Ensure inner elements don’t apply their own differing hover shades */
-/* Maintain transparent header on hover */
-.dataset-management-section:hover .section-header { background: transparent; }
-
-/* Remove any prior rules:
-   - .dataset-management-section:hover { background: var(--bb-surface); ... }
-   - .dataset-management-section:hover with header fixed background
-   - .dataset-management-section .section-header { background: var(--bb-surface); margin: -1.6rem ... } */
+/* Dataset management panel now fully inherits generic panel + hover (matching .generator-form). */
 
 /* Enhance .site-title with a positioned pseudo-element */
 .site-title {
@@ -255,6 +227,33 @@ textarea:focus {
 .glass-panel { border-radius: var(--bb-panel-radius); background: linear-gradient(145deg,var(--bb-glass-bg) 0%, var(--bb-glass-bg-alt) 100%); backdrop-filter: blur(var(--bb-blur-sm)) saturate(140%); -webkit-backdrop-filter: blur(var(--bb-blur-sm)) saturate(140%); border:1px solid var(--bb-glass-border); box-shadow: var(--bb-shadow-sm); }
 .interactive-hover { transition: transform var(--bb-transition), box-shadow var(--bb-transition); }
 
+/* Shared panel header (applies to generate, dataset, etc.) */
+.panel-header {
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:.65rem;
+    /* Transparent header: remove surface strip visuals */
+    background: transparent;
+    padding: var(--bb-panel-header-padding);
+    margin: 0 0 1rem 0;
+    border: none;
+    border-radius: 0; /* let surrounding panel control radius */
+    position:relative;
+    cursor: default;
+    transition: color .25s ease, filter .25s ease;
+}
+.panel-header:hover { background: transparent; filter: none; }
+.panel-header h2, .panel-header .panel-title {
+    font-size: var(--bb-panel-header-font-size);
+    font-weight: var(--bb-panel-header-font-weight);
+    line-height:1.1;
+    margin:0;
+    color: #f0f6fc;
+    text-align:center;
+}
+/* Removed .panel-toggle (collapse control) as panels are always expanded now */
+
 /*
  Design System Notes:
  - .glass-panel: apply to any block element to give it a frosted translucent surface.
@@ -265,6 +264,10 @@ textarea:focus {
 
 @media (prefers-reduced-motion: reduce) {
     /* (No panel transform effects to neutralize anymore) */
+    .sidebar-btn .label,
+    .sidebar-logo .label { transition: none !important; transform: none !important; animation: none !important; }
+    .sidebar-btn:hover .label, .sidebar-btn:focus-visible .label,
+    .sidebar-logo:hover .label { opacity:1; }
 }
 
 /* ================= Hero Landing & Sidebar Additions ================= */
@@ -285,18 +288,27 @@ textarea:focus {
 .hero-site-title { font-size: clamp(3.2rem, 9vw, 6.2rem); margin:0 0 1.2rem; font-weight:700; }
 /* Tighten glow: reuse site-title::before but override sizing when in hero */
 .hero-site-title.site-title::before { width: clamp(420px, 75vw, 1000px); height: clamp(50px,5.5vw,70px); filter: blur(18px); opacity:.85; }
-.app.hero-mode .hero-site-title { animation: heroFloat 6s ease-in-out infinite; }
-@keyframes heroFloat { 0%{ transform:translateY(0);} 50%{ transform:translateY(-10px);} 100%{ transform:translateY(0);} }
+/* Removed hero float animation per UX request */
 .hero-tagline { font-size: 1.15rem; letter-spacing: .5px; opacity: .85; margin: 0 0 2.2rem; }
-.hero-actions { display: flex; gap: 1.4rem; justify-content: center; flex-wrap: wrap; }
-.hero-icon { background: linear-gradient(145deg,#203044,#192635); border:1px solid #2c4158; border-radius: 22px; padding: 1.1rem 1.4rem .95rem; display:flex; flex-direction:column; align-items:center; gap:.55rem; min-width:140px; cursor:pointer; position:relative; overflow:hidden; transition:background .35s, box-shadow .35s, transform .35s; color: var(--bb-text-soft); }
-.hero-icon .icon { font-size: 2.2rem; }
-.hero-icon .label { font-size: .9rem; letter-spacing: .5px; text-transform: uppercase; font-weight:600; }
-.hero-icon::before { content:""; position:absolute; inset:0; background:linear-gradient(160deg,rgba(58,164,255,0.18),rgba(58,164,255,0)); opacity:0; transition:opacity .45s; }
-.hero-icon:hover { background: linear-gradient(145deg,#29425b,#213447); box-shadow: 0 6px 24px -6px rgba(0,0,0,.65), 0 4px 10px -2px rgba(0,0,0,.55); transform: translateY(-4px);
+.hero-actions { display: flex; gap: 1.2rem; justify-content: center; flex-wrap: wrap; }
+/* New pill hero buttons built on .btn base (keep separate class to avoid sidebar coupling) */
+.hero-action.btn { 
+    --btn-bg: rgba(24,32,48,0.65);
+    --btn-bg-alt: rgba(31,42,58,0.85);
+    padding: 1.05rem 1.6rem 1rem;
+    flex-direction: row; /* icon + label inline */
+    gap: .75rem;
+    font-size: 1.05rem;
+    font-weight: 600;
+    letter-spacing: .4px;
 }
-.hero-icon:hover::before { opacity:1; }
-.hero-icon:active { transform: translateY(-1px); }
+.hero-action.btn .icon { font-size: 1.55rem; line-height:1; }
+.hero-action.btn .label { font-size:.92rem; text-transform:uppercase; letter-spacing:.55px; }
+/* Slightly stronger hover pop for hero CTAs */
+.hero-action.btn:hover:not(:disabled) { transform: translateY(-5px) scale(1.03); }
+.hero-action.btn:active:not(:disabled) { transform: translateY(-2px) scale(.995); }
+/* Optional subtle ring on focus */
+.hero-action.btn:focus-visible { box-shadow: 0 0 0 3px rgba(58,164,255,0.35), 0 0 0 1px var(--bb-accent); }
 
 /* App shell layout */
 .app.main-shell { display:flex; flex-direction:column; min-height:100vh; }
@@ -374,14 +386,44 @@ textarea:focus {
 .sidebar-btn { background:transparent; border:none; color: var(--bb-text-soft); border-radius:16px; padding:0; width:56px; height:56px; display:flex; align-items:center; justify-content:center; font-size:.75rem; letter-spacing:.5px; font-weight:600; cursor:pointer; position:relative; overflow:visible; }
 .sidebar-btn .icon { font-size:1.9rem; width:56px; height:56px; display:flex; align-items:center; justify-content:center; flex-shrink:0; z-index:2; background:transparent !important; transition: transform .35s ease; }
 /* Remove floating panel - no background box behind icons */
-.sidebar-btn .label { position:absolute; top:0; left:56px; height:56px; display:flex; align-items:center; opacity:0; padding:0 18px 0 10px; background:transparent; border-radius:18px; font-size:.72rem; text-transform:uppercase; letter-spacing:.6px; transform: translateX(-6px); pointer-events:none; transition: opacity .28s ease .28s, transform .45s cubic-bezier(.6,.15,.15,1); color: var(--bb-text-soft); z-index:10; }
+/* Sidebar label fly-out: start further left & slightly scaled down, then slide + fade in */
+/* Base (rest) state: positioned left & slightly scaled, ready to fly out */
+.sidebar-btn .label { position:absolute; top:0; left:56px; height:56px; display:flex; align-items:center; opacity:0; padding:0 18px 0 10px; background:transparent; border-radius:18px; font-size:.72rem; text-transform:uppercase; letter-spacing:.6px; transform: translateX(-26px) scale(.9); pointer-events:none; color: var(--bb-text-soft); z-index:10;
+    /* Out (return) transition tuning (when hover ends) */
+    transition: opacity .22s ease-in, transform .42s cubic-bezier(.6,.05,.4,1);
+    will-change: transform, opacity;
+}
 /* Icon hover effects - scale and rotate like wolf logo */
 .sidebar-btn:hover .icon { transform: rotate(-8deg) scale(1.05); }
 /* Only show labels on hover, not on active state */
-.sidebar-btn:hover .label, .sidebar-btn:focus-visible .label { opacity:1; transform: translateX(0); }
+/* On hover/focus: bring label fully into place with gentle overshoot using keyframe helper */
+.sidebar-btn:hover .label, .sidebar-btn:focus-visible .label { opacity:1; transform: translateX(0) scale(1); /* In (enter) transition override */
+    transition: opacity .18s ease-out .04s, transform .55s cubic-bezier(.45,1.15,.15,1) .02s; }
+
+/* Optional subtle keyframe (not strictly needed; kept for future refinement) */
+@keyframes sidebarLabelPop {
+    0% { transform: translateX(-30px) scale(.85); opacity:0; }
+    55% { transform: translateX(4px) scale(1.04); opacity:1; }
+    100% { transform: translateX(0) scale(1); opacity:1; }
+}
+@keyframes sidebarLabelOut {
+    0% { transform: translateX(0) scale(1); opacity:1; }
+    35% { transform: translateX(2px) scale(.97); opacity:.6; }
+    100% { transform: translateX(-30px) scale(.85); opacity:0; }
+}
+
+/* Apply animation only when user hovers first time (progressive enhancement) */
+.sidebar-btn:hover .label:not(.anim-applied) { animation: sidebarLabelPop .55s cubic-bezier(.55,.24,.13,1) forwards; }
+/* Trigger fly-back keyframe at end of hover using JS hook possibility (.anim-leave) or fallback to transitions */
+.sidebar-btn .label.anim-leave { animation: sidebarLabelOut .45s cubic-bezier(.6,.05,.4,1) forwards; }
+
+/* Logo label matches behavior */
+.sidebar-logo .label { transform: translateX(-26px) scale(.9); transition: opacity .22s ease-in, transform .42s cubic-bezier(.6,.05,.4,1); will-change: transform, opacity; }
+.sidebar-logo:hover .label { opacity:1; transform: translateX(0) scale(1); transition: opacity .18s ease-out .04s, transform .55s cubic-bezier(.45,1.15,.15,1) .02s; }
 .sidebar-btn:focus-visible { outline:2px solid var(--bb-accent); outline-offset:3px; }
 /* Tooltip fallback for non-hover (screen readers will get aria-label) */
-.sidebar-btn[data-tooltip]:not(:hover):not(:focus-visible) .label { display:none; }
+/* Allow label to remain in layout (for exit animation). Instead of display:none, keep it visually hidden via opacity/transform already defined. */
+/* If needed, we could reduce pointer events (already none) so no interaction trap. */
 
 /* When sidebar collapses to horizontal (mobile), keep compact with no horizontal expansion to avoid layout shift */
 @media (max-width: 920px) {
@@ -412,8 +454,8 @@ textarea:focus {
 
 @media (max-width: 600px) {
     .hero-actions { gap: .9rem; }
-    .hero-icon { min-width:118px; padding: .9rem 1rem .8rem; }
-    .hero-icon .icon { font-size:1.9rem; }
+    .hero-action.btn { padding: .9rem 1.3rem .85rem; }
+    .hero-action.btn .icon { font-size:1.45rem; }
 }
 
 /* ==================================================================== */

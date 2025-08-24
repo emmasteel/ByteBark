@@ -16,15 +16,15 @@ const HeroLanding: React.FC = () => {
   </div>
         <p className="hero-tagline">AI-Powered Demo Data Generation</p>
         <div className="hero-actions" role="navigation" aria-label="Primary">
-          <button className="hero-icon" onClick={() => navigate('load')}>
+          <button className="btn hero-action" onClick={() => navigate('load')}>
             <span className="icon" role="img" aria-label="Load Saved Data">🗃️</span>
             <span className="label">Load Data</span>
           </button>
-          <button className="hero-icon" onClick={() => navigate('generate')}>
+          <button className="btn hero-action" onClick={() => navigate('generate')}>
             <span className="icon" role="img" aria-label="Generate New Data">🧬</span>
             <span className="label">Generate</span>
           </button>
-          <button className="hero-icon" onClick={() => navigate('config')}>
+          <button className="btn hero-action" onClick={() => navigate('config')}>
             <span className="icon" role="img" aria-label="Configuration">⚙️</span>
             <span className="label">Config</span>
           </button>

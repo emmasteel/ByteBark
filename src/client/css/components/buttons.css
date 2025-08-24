@@ -131,7 +131,6 @@
 
 /* Themed variants */
 #downloadBtn { background: linear-gradient(120deg,#4db5ff 0%,#389cff 35%,#4f37d6 70%, #943ada 100%); border:1px solid rgba(130,200,255,0.35); }
-#previewBtn { background: linear-gradient(120deg,#3000a0 0%, #943ada 100%); border:1px solid rgba(200,150,255,0.3); }
 .cosmos-save-button { background: linear-gradient(135deg,#b063ff 0%,#943ada 60%, #6e24aa 100%) !important; }
 .logout-btn { background:#f85149; border:1px solid rgba(255,255,255,0.15); }
 .logout-btn:hover:not(:disabled) { background:#da3633; }
