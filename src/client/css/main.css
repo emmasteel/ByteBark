@@ -7,6 +7,7 @@
 @import url('components/forms.css');
 @import url('components/cards.css');
 @import url('components/dataset-management.css');
+@import url('components/number-spinner.css');
 @import url('utilities.css');
 
 /* === Replace former Glass + Glow panel styles (glassy removed) === */

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useAppContext } from '../hooks/useAppContext';
 import { apiService } from '../services/api';
+import NumberSpinner from './NumberSpinner';
 
 const DataGeneration: React.FC = () => {
   const { state, dispatch } = useAppContext();
@@ -69,13 +70,13 @@ const DataGeneration: React.FC = () => {
           <label htmlFor="count">
             Number of items (1-10,000)
           </label>
-          <input
-            type="number"
+          <NumberSpinner
             id="count"
             value={count}
-            onChange={(e) => setCount(parseInt(e.target.value) || 1)}
-            min="1"
-            max="10000"
+            onChange={setCount}
+            min={1}
+            max={10000}
+            aria-label="Number of items to generate"
             required
           />
         </div>
