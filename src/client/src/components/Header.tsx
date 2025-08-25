@@ -1,6 +1,7 @@
 import React from 'react';
 import { useAppContext } from '../hooks/useAppContext';
 import { apiService } from '../services/api';
+import BrandTitle from './BrandTitle';
 
 const Header: React.FC = () => {
   const { state, dispatch } = useAppContext();
@@ -17,7 +18,9 @@ const Header: React.FC = () => {
 
   return (
     <div className="header">
-      <h1 className="site-title brand-shared" data-brand="logo">🐺 Byte Bark</h1>
+      <h1 className="site-title brand-shared brand-nabla" data-brand="logo" aria-label="Byte Bark">
+        <BrandTitle />
+      </h1>
       <p>AI-Powered Demo Data Generation</p>
       
       {state.auth.isEnabled && state.auth.isAuthenticated && state.auth.user && (

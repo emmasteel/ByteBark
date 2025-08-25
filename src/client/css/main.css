@@ -1,5 +1,6 @@
 /* Main stylesheet - Imports all component stylesheets */
 
+@import url('https://fonts.googleapis.com/css2?family=Nabla&display=swap');
 @import url('base.css');
 @import url('layout.css');
 @import url('components/buttons.css');
@@ -20,6 +21,11 @@
     --bb-border: #243045;
     --bb-accent: #3aa4ff;
     --bb-text-soft: #eef3ff;
+    /* Brand palette for Nabla (COLRv1) */
+    --bb-nabla-c0: #ffffff;  /* light accent */
+    --bb-nabla-c1: #389cff;  /* brand blue */
+    --bb-nabla-c2: #3000a0;  /* deep indigo */
+    --bb-nabla-c3: #943ada;  /* violet */
     /* New glass + depth design tokens */
     --bb-glass-bg: rgba(24,32,48,0.55); /* base translucent surface */
     --bb-glass-bg-alt: rgba(31,42,58,0.65);
@@ -195,6 +201,8 @@ textarea:focus {
 .site-title {
     position: relative;
     z-index: 1;
+    font-family: 'Nabla', system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+    font-weight: 400;
     background-image: linear-gradient(110deg,#ffffff 0%,#389cff 20%,#3000a0 90%, #943ada 100%);
     background-size: 100%;
     background-repeat: repeat;
@@ -253,6 +261,76 @@ textarea:focus {
     color: #f0f6fc;
     text-align:center;
 }
+/* Apply sidebar label-like typography to headers (uppercase + tracking) */
+.panel-header h2,
+.panel-header .panel-title,
+.glow-header,
+.glow-sub {
+    text-transform: uppercase;
+    letter-spacing: .6px; /* borrowed from .sidebar-btn .label */
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+}
+/* Experimental: apply label-like typography to brand site titles */
+.site-title,
+.hero-site-title { text-transform: uppercase; letter-spacing: .6px; }
+/* Per-word sizing inside brand title */
+.site-title .brand-emoji { margin-right: .4rem; }
+.site-title .brand-words { display: inline; }
+.site-title .word { display: inline; white-space: nowrap; }
+.site-title .word-first { font-size: 1em; }
+.site-title .word-next3 { font-size: .78em; letter-spacing: .08em; }
+.site-title .word-rest { font-size: .72em; letter-spacing: .02em; }
+.site-title .word-space { white-space: pre; }
+
+/* Scale in hero variant proportionally */
+.hero-site-title .word-first { font-size: 1em; }
+.hero-site-title .word-next3 { font-size: .8em; }
+.hero-site-title .word-rest { font-size: .74em; }
+/* Nabla variant: disable gradient clip so color font shows properly */
+.site-title.brand-nabla,
+.hero-site-title.brand-nabla {
+    font-family: 'Nabla', system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+    font-weight: 400;
+    background: none !important;
+    -webkit-background-clip: initial !important;
+    background-clip: initial !important;
+    -webkit-text-fill-color: initial !important;
+    color: inherit !important;
+    /* Apply custom brand palette to Nabla (progressive enhancement) */
+    font-palette: --bb-nabla;
+}
+
+/* Define brand palette mapping for Nabla color layers (COLRv1) */
+@font-palette-values --bb-nabla {
+    font-family: 'Nabla';
+    /* Start from default palette (index 0) and override key slots */
+    base-palette: 0;
+    /* Override a broad range of palette entries to ensure brand colors take effect.
+       Nabla uses multiple color slots; we map the first 32 indices cycling our 4 brand colors. */
+    override-colors:
+        0 var(--bb-nabla-c0),  1 var(--bb-nabla-c1),  2 var(--bb-nabla-c2),  3 var(--bb-nabla-c3),
+        4 var(--bb-nabla-c0),  5 var(--bb-nabla-c1),  6 var(--bb-nabla-c2),  7 var(--bb-nabla-c3),
+        8 var(--bb-nabla-c0),  9 var(--bb-nabla-c1), 10 var(--bb-nabla-c2), 11 var(--bb-nabla-c3),
+       12 var(--bb-nabla-c0), 13 var(--bb-nabla-c1), 14 var(--bb-nabla-c2), 15 var(--bb-nabla-c3),
+       16 var(--bb-nabla-c0), 17 var(--bb-nabla-c1), 18 var(--bb-nabla-c2), 19 var(--bb-nabla-c3),
+       20 var(--bb-nabla-c0), 21 var(--bb-nabla-c1), 22 var(--bb-nabla-c2), 23 var(--bb-nabla-c3),
+       24 var(--bb-nabla-c0), 25 var(--bb-nabla-c1), 26 var(--bb-nabla-c2), 27 var(--bb-nabla-c3),
+       28 var(--bb-nabla-c0), 29 var(--bb-nabla-c1), 30 var(--bb-nabla-c2), 31 var(--bb-nabla-c3);
+}
+
+/* Fallback: if font-palette isn't supported, re-enable gradient clip */
+@supports not (font-palette: normal) {
+  .site-title.brand-nabla,
+  .hero-site-title.brand-nabla {
+      background-image: linear-gradient(110deg,#ffffff 0%,#389cff 20%,#3000a0 90%, #943ada 100%) !important;
+      -webkit-background-clip: text !important;
+      background-clip: text !important;
+      -webkit-text-fill-color: transparent !important;
+      color: transparent !important;
+  }
+}
 /* Removed .panel-toggle (collapse control) as panels are always expanded now */
 
 /*
@@ -286,7 +364,7 @@ textarea:focus {
 .app.main-shell .header { opacity:1; transform: translateY(0); transition: opacity .55s ease, transform .55s ease; position:relative; }
 .hero-center { max-width: 960px; }
 .hero-logo-wrapper { text-align:center; }
-.hero-site-title { font-size: clamp(3.2rem, 9vw, 6.2rem); margin:0 0 1.2rem; font-weight:700; }
+.hero-site-title { font-size: clamp(3.2rem, 9vw, 6.2rem); margin:0 0 1.2rem; font-weight:400; }
 /* Tighten glow: reuse site-title::before but override sizing when in hero */
 .hero-site-title.site-title::before { width: clamp(420px, 75vw, 1000px); height: clamp(50px,5.5vw,70px); filter: blur(18px); opacity:.85; }
 /* Removed hero float animation per UX request */
@@ -438,7 +516,8 @@ textarea:focus {
 /* Configuration panel basic styles reuse panel aesthetic */
 .configuration-panel { background: linear-gradient(145deg,var(--bb-glass-bg) 0%, var(--bb-glass-bg-alt) 100%); border:1px solid var(--bb-glass-border); border-radius: var(--bb-panel-radius); padding:1.5rem 1.4rem 2rem; box-shadow: var(--bb-shadow-sm); backdrop-filter: blur(var(--bb-blur-sm)) saturate(140%); display:flex; flex-direction:column; gap:1.25rem; }
 .configuration-panel .config-group label { display:flex; justify-content:space-between; align-items:center; gap:1rem; font-size:.9rem; background:#1a2532; padding:.7rem .9rem; border:1px solid #263549; border-radius:10px; }
-.configuration-panel select, .configuration-panel input[type='checkbox'] { cursor:not-allowed; }
+.configuration-panel select, .configuration-panel input[type='checkbox'] { cursor:pointer; }
+.configuration-panel select:disabled, .configuration-panel input[type='checkbox']:disabled { cursor:not-allowed; }
 .configuration-panel .config-hint { font-size:.75rem; opacity:.7; letter-spacing:.5px; }
 
 /* Hero mode footer spacing */

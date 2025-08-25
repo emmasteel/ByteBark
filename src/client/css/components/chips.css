@@ -18,9 +18,10 @@
   align-items: center;
   justify-content: center;
   padding: 10px 18px;
-  font-size: .8rem;
+  font-size: .78rem;
   font-weight: 600;
-  letter-spacing: .5px;
+  letter-spacing: .6px; /* align with sidebar label */
+  text-transform: uppercase; /* align with sidebar label */
   border-radius: 999px;
   cursor: pointer;
   user-select: none;
