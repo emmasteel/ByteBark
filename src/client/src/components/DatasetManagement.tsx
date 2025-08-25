@@ -8,14 +8,25 @@ const DATASETS_PER_PAGE = 10;
 const DatasetManagement: React.FC = () => {
   const { state, dispatch } = useAppContext();
   const [isLoadingDatasets, setIsLoadingDatasets] = useState(false);
+  const [hasAttemptedLoad, setHasAttemptedLoad] = useState(false);
 
   const handleLoadDatasets = async () => {
     setIsLoadingDatasets(true);
     dispatch({ type: 'SET_ERROR', payload: { type: 'dataset', error: null } });
 
     try {
-      const response = await apiService.getDatasets(1000); // Load up to 1000 datasets
-      dispatch({ type: 'SET_DATASETS', payload: response.datasets });
+      const response = await apiService.getDatasets(100); // Server allows up to 100
+      // Normalize server shape ({ id, metadata, dataCount }) to client UI shape
+      const normalized = response.datasets.map((d: any) => ({
+        id: d.id,
+        prompt: d.metadata?.prompt ?? '',
+        count: typeof d.dataCount === 'number' ? d.dataCount : (d.metadata?.count ?? 0),
+        createdAt: d.metadata?.savedAt ?? d.metadata?.generatedAt ?? new Date().toISOString(),
+        data: [] as any[],
+      }));
+      dispatch({ type: 'SET_DATASETS', payload: normalized });
+  // Reset pagination when loading new list
+  dispatch({ type: 'SET_CURRENT_PAGE', payload: 1 });
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : 'Failed to load datasets';
       dispatch({
@@ -27,6 +38,7 @@ const DatasetManagement: React.FC = () => {
       });
     } finally {
       setIsLoadingDatasets(false);
+  setHasAttemptedLoad(true);
     }
   };
 
@@ -36,17 +48,26 @@ const DatasetManagement: React.FC = () => {
 
   const handleDatasetSelect = async (datasetId: string) => {
     try {
-      const dataset = await apiService.getDataset(datasetId);
-      dispatch({ type: 'SET_SELECTED_DATASET', payload: dataset });
+      const dataset: any = await apiService.getDataset(datasetId);
+      const normalizedSelected = {
+        id: dataset.id,
+        prompt: dataset.metadata?.prompt ?? '',
+        count: dataset.metadata?.count ?? (Array.isArray(dataset.data) ? dataset.data.length : 0),
+        createdAt: dataset.metadata?.savedAt ?? dataset.metadata?.generatedAt ?? new Date().toISOString(),
+        data: Array.isArray(dataset.data) ? dataset.data : [],
+      };
+      dispatch({ type: 'SET_SELECTED_DATASET', payload: normalizedSelected });
       
       // Convert dataset to the expected format for currentData
       const currentData = {
-        data: dataset.data,
+        data: Array.isArray(dataset.data) ? dataset.data : [],
         metadata: {
-          prompt: dataset.prompt,
-          count: dataset.count,
-          generatedAt: dataset.createdAt,
-          source: 'Cosmos DB'
+          prompt: dataset.metadata?.prompt ?? '',
+          count: dataset.metadata?.count ?? (Array.isArray(dataset.data) ? dataset.data.length : 0),
+          generatedAt: dataset.metadata?.savedAt ?? dataset.metadata?.generatedAt ?? new Date().toISOString(),
+          source: 'Cosmos DB',
+          model: dataset.metadata?.model,
+          modelVersion: dataset.metadata?.modelVersion,
         }
       };
       dispatch({ type: 'SET_CURRENT_DATA', payload: currentData });
@@ -66,11 +87,19 @@ const DatasetManagement: React.FC = () => {
     dispatch({ type: 'SET_CURRENT_PAGE', payload: page });
   };
 
+  const handleLoadMore = () => {
+    const totalPages = Math.ceil(state.filteredDatasets.length / DATASETS_PER_PAGE);
+    if (state.currentPage < totalPages) {
+      dispatch({ type: 'SET_CURRENT_PAGE', payload: state.currentPage + 1 });
+    }
+  };
+
   // Calculate pagination
-  const startIndex = (state.currentPage - 1) * DATASETS_PER_PAGE;
-  const endIndex = startIndex + DATASETS_PER_PAGE;
-  const currentDatasets = state.filteredDatasets.slice(startIndex, endIndex);
+  // Cumulative pagination for simple "Load more"
+  const endIndex = state.currentPage * DATASETS_PER_PAGE;
+  const currentDatasets = state.filteredDatasets.slice(0, endIndex);
   const totalPages = Math.ceil(state.filteredDatasets.length / DATASETS_PER_PAGE);
+  const hasMore = state.currentPage < totalPages;
 
   return (
     <div className="dataset-management-section">
@@ -91,8 +120,8 @@ const DatasetManagement: React.FC = () => {
             {isLoadingDatasets ? 'Loading...' : 'View Saved Datasets'}
           </button>
           
-          {state.datasets.length > 0 && (
-            <div className="dataset-selector-wrapper">
+          {hasAttemptedLoad && (
+            <div className={`dataset-selector-wrapper show`}>
               <div className="dataset-search">
                 <input
                   type="text"
@@ -105,32 +134,49 @@ const DatasetManagement: React.FC = () => {
                 </span>
               </div>
               
-              <div className="dataset-list">
-                {currentDatasets.map((dataset) => (
+              <div className={`dataset-list ${isLoadingDatasets ? 'loading' : (state.filteredDatasets.length === 0 ? 'empty' : '')}`}>
+                {isLoadingDatasets && (
+                  <>
+                    {Array.from({ length: 6 }).map((_, idx) => (
+                      <div className="skeleton-item" key={idx}>
+                        <div className="skeleton-line skeleton-title"></div>
+                        <div className="skeleton-meta" style={{ marginTop: '10px' }}>
+                          <div className="skeleton-line skeleton-chip"></div>
+                          <div className="skeleton-line skeleton-date"></div>
+                        </div>
+                      </div>
+                    ))}
+                  </>
+                )}
+                {!isLoadingDatasets && state.filteredDatasets.length === 0 && (
+                  <div>
+                    <div className="empty-icon">🗃️</div>
+                    <div>No datasets found</div>
+                    <div style={{ fontSize: '.85rem', opacity: .8 }}>Try clearing the search filter.</div>
+                  </div>
+                )}
+                {!isLoadingDatasets && currentDatasets.map((dataset) => (
                   <div
                     key={dataset.id}
                     className={`dataset-item ${state.selectedDataset?.id === dataset.id ? 'selected' : ''}`}
                     onClick={() => handleDatasetSelect(dataset.id)}
                   >
-                    <div className="dataset-prompt">{dataset.prompt}</div>
-                    <div className="dataset-meta">
-                      {dataset.count} items • {new Date(dataset.createdAt).toLocaleDateString()}
+                    <div className="dataset-item-header">
+                      <div className="dataset-item-title">{dataset.prompt || '(no prompt)'}</div>
+                      <div className="dataset-item-date">{new Date(dataset.createdAt).toLocaleDateString()}</div>
+                    </div>
+                    <div className="dataset-item-meta">
+                      <div className="dataset-item-count">{dataset.count} items</div>
                     </div>
                   </div>
                 ))}
               </div>
               
-              {totalPages > 1 && (
+              {hasMore && (
                 <div className="dataset-pagination">
-                  {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
-                    <button
-                      key={page}
-                      className={`pagination-btn ${page === state.currentPage ? 'active' : ''}`}
-                      onClick={() => handlePageChange(page)}
-                    >
-                      {page}
-                    </button>
-                  ))}
+                  <button className="btn pagination-btn load-more-btn" onClick={handleLoadMore}>
+                    Load more
+                  </button>
                 </div>
               )}
             </div>

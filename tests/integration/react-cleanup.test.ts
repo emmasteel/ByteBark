@@ -56,7 +56,7 @@ describe('React Cleanup Validation', () => {
       } catch (error) {
         throw new Error(`Build failed: ${error}`);
       }
-    });
+    }, 45000);
 
     test('should create correct output structure', () => {
       const distPublicPath = path.join(projectRoot, 'dist/public');

@@ -83,12 +83,15 @@ class ApiService {
   }
 
   async getDatasets(limit?: number): Promise<{ datasets: Dataset[]; total: number }> {
-    const url = limit ? `/api/demo-data/datasets?limit=${limit}` : '/api/demo-data/datasets';
+    // Server enforces 1..100; clamp on client to avoid needless 400s
+    const clamped = typeof limit === 'number' ? Math.min(Math.max(limit, 1), 100) : undefined;
+    const url = clamped ? `/api/demo-data/datasets?limit=${clamped}` : '/api/demo-data/datasets';
     return this.fetchApi(url);
   }
 
   async getDataset(id: string): Promise<Dataset> {
-    return this.fetchApi(`/api/demo-data/datasets/${id}`);
+    const res = await this.fetchApi(`/api/demo-data/datasets/${id}`);
+    return res.dataset;
   }
 }
 

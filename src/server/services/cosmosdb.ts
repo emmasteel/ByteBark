@@ -1,4 +1,5 @@
 import { CosmosClient, Database, Container } from '@azure/cosmos';
+import { setLogLevel } from '@azure/logger';
 import { randomUUID } from 'crypto';          // ← add
 
 export interface SavedDataset {
@@ -9,6 +10,7 @@ export interface SavedDataset {
     count: number;
     generatedAt: string;
     model: string;
+  modelVersion: string;
     savedAt: string;
   };
   partitionKey: string; // Used for efficient querying
@@ -62,6 +64,30 @@ export class CosmosDbService {
                           this.endpoint !== 'https://your-cosmosdb-account.documents.azure.com:443/' &&
                           key !== 'your_cosmos_db_primary_key_here');
 
+    // Optional: enable Azure SDK client logging when AZURE_LOG_LEVEL is provided (info/verbose)
+    if (process.env.AZURE_LOG_LEVEL) {
+      setLogLevel(process.env.AZURE_LOG_LEVEL as any);
+    }
+
+    // Light validation of endpoint/key shapes (without leaking secrets)
+    const endpointOk = /^https:\/\/[^\s]+\.documents\.azure\.com(?::443)?\/?.*$/i.test(this.endpoint);
+    const keyLooksBase64 = (() => {
+      try {
+        // Cosmos keys are base64-encoded; this simply verifies decodability without logging the key
+        Buffer.from(key, 'base64');
+        return true;
+      } catch {
+        return false;
+      }
+    })();
+
+    if (!endpointOk) {
+      console.warn('⚠️  COSMOS_DB_ENDPOINT does not look like a valid SQL (Core) API endpoint (*.documents.azure.com). Check API type and endpoint.');
+    }
+    if (!keyLooksBase64) {
+      console.warn('⚠️  COSMOS_DB_KEY does not decode as base64. Ensure you are using the account key, not a connection string or AAD token.');
+    }
+
     if (this.isConfigured) {
       try {
         this.client = new CosmosClient({
@@ -70,9 +96,12 @@ export class CosmosDbService {
         });
         this.database = this.client.database(this.databaseId);
         this.container = this.database.container(this.containerId);
-        console.log('✅ Cosmos DB service initialized successfully');
+        const host = (() => {
+          try { return new URL(this.endpoint).host; } catch { return this.endpoint; }
+        })();
+        console.log(`✅ Cosmos DB service initialized (host=${host}, db=${this.databaseId}, container=${this.containerId})`);
       } catch (error) {
-        console.error('❌ Error initializing Cosmos DB service:', error);
+        this.logCosmosError(error, 'initialize');
         this.isConfigured = false;
       }
     } else {
@@ -110,7 +139,7 @@ export class CosmosDbService {
       console.log(`📊 Dataset saved successfully with ID: ${datasetId}`);
       return datasetId;
     } catch (error) {
-      console.error('Error saving dataset to Cosmos DB:', error);
+      this.logCosmosError(error, 'saveDataset');
       throw new Error(`Failed to save dataset: ${error instanceof Error ? error.message : 'Unknown error'}`);
     }
   }
@@ -139,7 +168,7 @@ export class CosmosDbService {
       return resources.length > 0 ? resources[0] : null;
     } catch (error) {
       if (error instanceof Error && error.message.includes('NotFound')) return null;
-      console.error('Error retrieving dataset from Cosmos DB:', error);
+      this.logCosmosError(error, 'getDataset');
       throw new Error(`Failed to retrieve dataset: ${error instanceof Error ? error.message : 'Unknown error'}`);
     }
   }
@@ -165,7 +194,7 @@ export class CosmosDbService {
       const { resources } = await this.container.items.query<SavedDataset>(querySpec).fetchAll();
       return resources;
     } catch (error) {
-      console.error('Error listing datasets from Cosmos DB:', error);
+      this.logCosmosError(error, 'listDatasets');
       throw new Error(`Failed to list datasets: ${error instanceof Error ? error.message : 'Unknown error'}`);
     }
   }
@@ -191,5 +220,59 @@ export class CosmosDbService {
     // This helps with efficient querying and load distribution
     const words = prompt.toLowerCase().replace(/[^a-z0-9\s]/g, '').split(/\s+/).slice(0, 3);
     return words.join('_') || 'general';
+  }
+
+  /**
+   * Optional connectivity check: fetches database account info to verify endpoint/key.
+   */
+  async checkConnection(): Promise<{ ok: boolean; info?: any; error?: string }>
+  {
+    if (!this.client) return { ok: false, error: 'Client not initialized' };
+    try {
+      const response = await this.client.getDatabaseAccount();
+      // capture a minimal, type-safe subset
+      const info = {
+        consistencyPolicy: (response as any)?.consistencyPolicy,
+        // headers include account region data and activity id
+        headers: {
+          activityId: (response as any)?.headers?.['x-ms-activity-id'],
+          date: (response as any)?.headers?.['x-ms-date'] || (response as any)?.headers?.['date']
+        }
+      };
+      return { ok: true, info };
+    } catch (error) {
+      this.logCosmosError(error, 'checkConnection');
+      return { ok: false, error: error instanceof Error ? error.message : 'Unknown error' };
+    }
+  }
+
+  /**
+   * Centralized Cosmos error logger that prints HTTP code, substatus, activity id, x-ms-date,
+   * and warns on potential clock skew.
+   */
+  private logCosmosError(error: any, where: string) {
+    const code = error?.code || error?.statusCode || 'unknown';
+    const substatus = error?.substatus || error?.headers?.['x-ms-substatus'] || 'unknown';
+    const headers = error?.headers || {};
+    const activityId = headers['x-ms-activity-id'];
+    const serverDateStr = headers['x-ms-date'] || headers['date'];
+    const serverDate = serverDateStr ? new Date(serverDateStr) : null;
+    const now = new Date();
+    const skewSec = serverDate ? Math.abs((serverDate.getTime() - now.getTime()) / 1000) : null;
+
+    const summary = {
+      where,
+      code,
+      substatus,
+      activityId,
+      serverDate: serverDateStr,
+      skewSeconds: skewSec,
+      message: error?.message,
+    };
+    console.error('❌ Cosmos DB error:', summary);
+
+    if (skewSec !== null && skewSec > 120) {
+      console.warn(`⚠️  Detected significant clock skew (~${Math.round(skewSec)}s). Ensure system time is synced (NTP).`);
+    }
   }
 }

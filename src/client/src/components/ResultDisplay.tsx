@@ -92,6 +92,9 @@ const ResultDisplay: React.FC = () => {
         <p><strong>Prompt:</strong> {metadata.prompt}</p>
         <p><strong>Count:</strong> {metadata.count} items</p>
         <p><strong>Generated:</strong> {new Date(metadata.generatedAt).toLocaleString()}</p>
+        {(metadata.model || metadata.modelVersion) && (
+          <p><strong>Model:</strong> {metadata.model || 'unknown'}{metadata.modelVersion ? ` (v${metadata.modelVersion})` : ''}</p>
+        )}
         <p><strong>Source:</strong> {metadata.source}</p>
       </div>
       

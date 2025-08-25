@@ -89,7 +89,13 @@ function appReducer(state: AppState, action: AppAction): AppState {
     case 'SET_CURRENT_PAGE':
       return { ...state, currentPage: action.payload };
     case 'SET_VIEW':
-      return { ...state, currentView: action.payload };
+      // Clear any existing generated/loaded data when navigating between sections
+      // Only clear when the target view differs from the current one
+      return {
+        ...state,
+        currentView: action.payload,
+        currentData: action.payload !== state.currentView ? null : state.currentData,
+      };
     case 'SET_LOADING':
       return {
         ...state,

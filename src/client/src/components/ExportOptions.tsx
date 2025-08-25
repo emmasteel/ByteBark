@@ -130,13 +130,15 @@ const ExportOptions: React.FC = () => {
         >
           📥 Download Selected Format
         </button>
-        <button
-          className="btn export-button cosmos-save-button"
-          onClick={handleSaveToCosmosDb}
-          disabled={isExporting}
-        >
-          🐺 Save to Azure Cosmos DB
-        </button>
+        {state.currentView === 'generate' && (
+          <button
+            className="btn export-button cosmos-save-button"
+            onClick={handleSaveToCosmosDb}
+            disabled={isExporting}
+          >
+            🐺 Save to Azure Cosmos DB
+          </button>
+        )}
       </div>
       
       {state.errors.export && (

@@ -14,6 +14,8 @@ export interface DemoDataMetadata {
   count: number;
   generatedAt: string;
   source: string;
+  model?: string;
+  modelVersion?: string;
 }
 
 export interface DemoDataResponse {

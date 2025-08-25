@@ -128,12 +128,14 @@ describe('OpenAIService', () => {
 
       const result = await openAIService.generateDemoData(request);
 
-      expect(result.metadata).toEqual({
+      expect(result.metadata).toMatchObject({
         prompt: 'Test prompt',
         count: 1,
         generatedAt: expect.any(String),
         model: expect.stringContaining('demo-mode')
       });
+      // modelVersion should be present in demo or configured modes
+      expect(typeof result.metadata.modelVersion).toBe('string');
 
       // Verify generatedAt is a valid ISO string
       expect(() => new Date(result.metadata.generatedAt)).not.toThrow();

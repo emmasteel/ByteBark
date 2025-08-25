@@ -12,7 +12,8 @@ export interface DemoDataResponse {
     prompt: string;
     count: number;
     generatedAt: string;
-    model: string;
+  model: string;
+  modelVersion: string;
   };
 }
 
@@ -20,12 +21,13 @@ export class OpenAIService {
   private client: AzureOpenAI | null = null;
   private deploymentName: string;
   private isConfigured: boolean;
+  private apiVersion?: string;
 
   constructor() {
     const endpoint = process.env.AZURE_OPENAI_ENDPOINT;
     const apiKey = process.env.AZURE_OPENAI_API_KEY;
     const deploymentName = process.env.AZURE_OPENAI_DEPLOYMENT_NAME;
-    const apiVersion = process.env.AZURE_OPENAI_API_VERSION || '2024-02-01';
+  const apiVersion = process.env.AZURE_OPENAI_API_VERSION || '2024-02-01';
 
     this.isConfigured = !!(endpoint && apiKey && deploymentName && 
                           endpoint !== 'https://placeholder.openai.azure.com/' &&
@@ -39,6 +41,8 @@ export class OpenAIService {
         apiVersion,
       });
       this.deploymentName = deploymentName!;
+  // Store API version to surface as model version metadata
+  this.apiVersion = apiVersion;
     } else {
       this.deploymentName = 'not-configured';
       console.warn('⚠️  Azure OpenAI not configured. Using demo mode.');
@@ -98,7 +102,8 @@ export class OpenAIService {
           prompt: request.prompt,
           count: request.count,
           generatedAt: new Date().toISOString(),
-          model: this.deploymentName
+          model: this.deploymentName,
+          modelVersion: this.apiVersion || 'unknown'
         }
       };
     } catch (error) {
@@ -166,7 +171,8 @@ export class OpenAIService {
         prompt: request.prompt,
         count: request.count,
         generatedAt: new Date().toISOString(),
-        model: 'demo-mode (configure Azure OpenAI for real AI generation)'
+  model: 'demo-mode (configure Azure OpenAI for real AI generation)',
+  modelVersion: 'demo'
       }
     };
   }
