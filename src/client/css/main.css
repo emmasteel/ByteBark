@@ -1,6 +1,6 @@
 /* Main stylesheet - Imports all component stylesheets */
 
-@import url('https://fonts.googleapis.com/css2?family=Nabla&display=swap');
+/* Nabla font loaded via HTML link tag */
 @import url('base.css');
 @import url('layout.css');
 @import url('components/buttons.css');
@@ -305,10 +305,10 @@ textarea:focus {
 /* Define brand palette mapping for Nabla color layers (COLRv1) */
 @font-palette-values --bb-nabla {
     font-family: 'Nabla';
-    /* Start from default palette (index 0) and override key slots */
+    /* Try base palette 0 (default) with comprehensive color mapping */
     base-palette: 0;
-    /* Override a broad range of palette entries to ensure brand colors take effect.
-       Nabla uses multiple color slots; we map the first 32 indices cycling our 4 brand colors. */
+    /* Comprehensive color override - Nabla uses many color indices for its layers.
+       We'll map more indices to ensure all color layers get our brand colors. */
     override-colors:
         0 var(--bb-nabla-c0),  1 var(--bb-nabla-c1),  2 var(--bb-nabla-c2),  3 var(--bb-nabla-c3),
         4 var(--bb-nabla-c0),  5 var(--bb-nabla-c1),  6 var(--bb-nabla-c2),  7 var(--bb-nabla-c3),
@@ -317,14 +317,33 @@ textarea:focus {
        16 var(--bb-nabla-c0), 17 var(--bb-nabla-c1), 18 var(--bb-nabla-c2), 19 var(--bb-nabla-c3),
        20 var(--bb-nabla-c0), 21 var(--bb-nabla-c1), 22 var(--bb-nabla-c2), 23 var(--bb-nabla-c3),
        24 var(--bb-nabla-c0), 25 var(--bb-nabla-c1), 26 var(--bb-nabla-c2), 27 var(--bb-nabla-c3),
-       28 var(--bb-nabla-c0), 29 var(--bb-nabla-c1), 30 var(--bb-nabla-c2), 31 var(--bb-nabla-c3);
+       28 var(--bb-nabla-c0), 29 var(--bb-nabla-c1), 30 var(--bb-nabla-c2), 31 var(--bb-nabla-c3),
+       32 var(--bb-nabla-c0), 33 var(--bb-nabla-c1), 34 var(--bb-nabla-c2), 35 var(--bb-nabla-c3),
+       36 var(--bb-nabla-c0), 37 var(--bb-nabla-c1), 38 var(--bb-nabla-c2), 39 var(--bb-nabla-c3),
+       40 var(--bb-nabla-c0), 41 var(--bb-nabla-c1), 42 var(--bb-nabla-c2), 43 var(--bb-nabla-c3),
+       44 var(--bb-nabla-c0), 45 var(--bb-nabla-c1), 46 var(--bb-nabla-c2), 47 var(--bb-nabla-c3),
+       48 var(--bb-nabla-c0), 49 var(--bb-nabla-c1), 50 var(--bb-nabla-c2), 51 var(--bb-nabla-c3),
+       52 var(--bb-nabla-c0), 53 var(--bb-nabla-c1), 54 var(--bb-nabla-c2), 55 var(--bb-nabla-c3),
+       56 var(--bb-nabla-c0), 57 var(--bb-nabla-c1), 58 var(--bb-nabla-c2), 59 var(--bb-nabla-c3),
+       60 var(--bb-nabla-c0), 61 var(--bb-nabla-c1), 62 var(--bb-nabla-c2), 63 var(--bb-nabla-c3);
+}
+
+/* Alternative palette for different Nabla color arrangements */
+@font-palette-values --bb-nabla-alt {
+    font-family: 'Nabla';
+    base-palette: 1;
+    override-colors:
+        0 var(--bb-nabla-c1),  1 var(--bb-nabla-c3),  2 var(--bb-nabla-c0),  3 var(--bb-nabla-c2),
+        4 var(--bb-nabla-c1),  5 var(--bb-nabla-c3),  6 var(--bb-nabla-c0),  7 var(--bb-nabla-c2),
+        8 var(--bb-nabla-c1),  9 var(--bb-nabla-c3), 10 var(--bb-nabla-c0), 11 var(--bb-nabla-c2),
+       12 var(--bb-nabla-c1), 13 var(--bb-nabla-c3), 14 var(--bb-nabla-c0), 15 var(--bb-nabla-c2);
 }
 
 /* Fallback: if font-palette isn't supported, re-enable gradient clip */
 @supports not (font-palette: normal) {
   .site-title.brand-nabla,
   .hero-site-title.brand-nabla {
-      background-image: linear-gradient(110deg,#ffffff 0%,#389cff 20%,#3000a0 90%, #943ada 100%) !important;
+      background-image: linear-gradient(110deg, var(--bb-nabla-c0) 0%, var(--bb-nabla-c1) 25%, var(--bb-nabla-c2) 75%, var(--bb-nabla-c3) 100%) !important;
       -webkit-background-clip: text !important;
       background-clip: text !important;
       -webkit-text-fill-color: transparent !important;
