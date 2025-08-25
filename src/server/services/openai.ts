@@ -22,6 +22,10 @@ export class OpenAIService {
   private deploymentName: string;
   private isConfigured: boolean;
   private apiVersion?: string;
+  // Soft caps to keep responses parseable for larger counts
+  private readonly MAX_TOKENS_CAP = 6000; // safe upper bound across common Azure models
+  private readonly TOKENS_PER_ITEM_ESTIMATE = 60; // heuristic average per item
+  private readonly TOKENS_OVERHEAD = 120; // prompt/formatting overhead
 
   constructor() {
     const endpoint = process.env.AZURE_OPENAI_ENDPOINT;
@@ -57,21 +61,23 @@ export class OpenAIService {
 
     try {
       // Create a structured prompt for generating demo data
-      const systemPrompt = `You are a helpful assistant that generates realistic demo data in JSON format. 
-      Generate exactly ${request.count} items based on the user's prompt. 
-      Return ONLY a valid JSON array of objects, no additional text or formatting.
-      Each object should have relevant fields based on the prompt context.`;
+  const systemPrompt = `You are a helpful assistant that generates realistic demo data. 
+Respond STRICTLY with a valid JSON array of objects and NOTHING else. 
+Do NOT use markdown code fences. Do NOT include explanations, headings, or any surrounding text. 
+Each object should have relevant fields based on the prompt context. 
+Generate exactly ${request.count} items.`;
 
       const userPrompt = `Generate ${request.count} realistic demo data items for: ${request.prompt}`;
 
+  const maxTokens = this.estimateMaxTokens(request.count);
       const response = await this.client.chat.completions.create({
         model: this.deploymentName,
         messages: [
           { role: 'system', content: systemPrompt },
           { role: 'user', content: userPrompt }
         ],
-        max_tokens: 2000,
-        temperature: 0.7,
+    max_tokens: maxTokens,
+    temperature: 0.3,
       });
 
       const content = response.choices[0]?.message?.content;
@@ -79,19 +85,8 @@ export class OpenAIService {
         throw new Error('No content received from OpenAI API');
       }
 
-      // Try to parse the JSON response
-      let parsedData;
-      try {
-        parsedData = JSON.parse(content);
-      } catch (parseError) {
-        // If direct parsing fails, try to extract JSON from the response
-        const jsonMatch = content.match(/\[[\s\S]*\]/);
-        if (jsonMatch) {
-          parsedData = JSON.parse(jsonMatch[0]);
-        } else {
-          throw new Error('Unable to parse JSON from OpenAI response');
-        }
-      }
+  // Parse the JSON response robustly
+  const parsedData = this.extractJsonArray(content);
 
       // Ensure we have an array
       const dataArray = Array.isArray(parsedData) ? parsedData : [parsedData];
@@ -107,9 +102,64 @@ export class OpenAIService {
         }
       };
     } catch (error) {
-      console.error('Error generating demo data:', error);
+      // Log concise diagnostics without leaking full content
+      console.error('Error generating demo data:', error instanceof Error ? error.message : error);
       throw new Error(`Failed to generate demo data: ${error instanceof Error ? error.message : 'Unknown error'}`);
     }
+  }
+
+  private estimateMaxTokens(count: number): number {
+    const estimate = count * this.TOKENS_PER_ITEM_ESTIMATE + this.TOKENS_OVERHEAD;
+    // Keep within a reasonable cap that works across common Azure GPT deployments
+    return Math.min(Math.max(estimate, 800), this.MAX_TOKENS_CAP);
+  }
+
+  private extractJsonArray(content: string): any[] {
+    // 1) Strip markdown code fences if present
+    let cleaned = content
+      .replace(/```json\s*[\r\n]?([\s\S]*?)```/gi, '$1')
+      .replace(/```\s*[\r\n]?([\s\S]*?)```/g, '$1')
+      .trim();
+
+    // 2) Attempt direct parse
+    try {
+      const direct = JSON.parse(cleaned);
+      return Array.isArray(direct) ? direct : [direct];
+    } catch {}
+
+    // 3) Extract the first top-level JSON array using bracket balancing
+    const start = cleaned.indexOf('[');
+    if (start !== -1) {
+      let depth = 0;
+      for (let i = start; i < cleaned.length; i++) {
+        const ch = cleaned[i];
+        if (ch === '[') depth++;
+        else if (ch === ']') depth--;
+        if (depth === 0) {
+          const candidate = cleaned.slice(start, i + 1);
+          // Simple repairs: remove trailing commas
+          const repaired = candidate
+            .replace(/,\s*]/g, ']')
+            .replace(/,\s*}/g, '}');
+          try {
+            const arr = JSON.parse(repaired);
+            return Array.isArray(arr) ? arr : [arr];
+          } catch {}
+          break;
+        }
+      }
+    }
+
+    // 4) As a last resort, try to find any JSON-like array quickly
+    const jsonMatch = cleaned.match(/\[[\s\S]*\]/);
+    if (jsonMatch) {
+      try {
+        const arr = JSON.parse(jsonMatch[0]);
+        return Array.isArray(arr) ? arr : [arr];
+      } catch {}
+    }
+
+    throw new Error('Unable to parse JSON from OpenAI response');
   }
 
   private generateMockData(request: DemoDataRequest): DemoDataResponse {

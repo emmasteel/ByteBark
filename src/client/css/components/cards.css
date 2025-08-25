@@ -71,6 +71,12 @@
 }
 
 /* Data output section */
+.data-output {
+    /* Align container padding and spacing with sibling sections */
+    padding: 15px 18px;
+    border-radius: 16px;
+    margin-bottom: 20px;
+}
 .data-output h4 {
     color: #f0f6fc;
     font-size: 1.1rem;

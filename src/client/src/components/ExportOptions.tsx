@@ -101,7 +101,7 @@ const ExportOptions: React.FC = () => {
 
   return (
     <div className="export-options">
-      <h4 className="glow-sub">🐾 Export Options</h4>
+      <h4 className="glow-sub">Export Options</h4>
       
       <div className="format-selection">
         <div className="chip-group" role="radiogroup" aria-label="Export format">

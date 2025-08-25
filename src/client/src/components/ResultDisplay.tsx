@@ -101,7 +101,7 @@ const ResultDisplay: React.FC = () => {
   <ExportOptions />
       
       <div className="data-output">
-        <h4>Data Preview:</h4>
+  <h4 className="glow-sub">Data Preview:</h4>
         <div className="json-output">
           <pre>{previewContent}</pre>
         </div>
