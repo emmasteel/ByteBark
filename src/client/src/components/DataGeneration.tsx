@@ -6,6 +6,7 @@ const DataGeneration: React.FC = () => {
   const { state, dispatch } = useAppContext();
   const [prompt, setPrompt] = useState('');
   const [count, setCount] = useState(5);
+  const selectedModel = state.selectedModel;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -25,7 +26,8 @@ const DataGeneration: React.FC = () => {
     dispatch({ type: 'CLEAR_ERRORS' });
 
     try {
-      const data = await apiService.generateDemoData(prompt.trim(), count);
+      const modelParam = selectedModel === 'auto' ? undefined : selectedModel;
+      const data = await apiService.generateDemoData(prompt.trim(), count, modelParam);
       dispatch({ type: 'SET_CURRENT_DATA', payload: data });
       dispatch({ type: 'SET_LOADING', payload: { type: 'generate', state: 'success' } });
     } catch (error) {
@@ -79,6 +81,8 @@ const DataGeneration: React.FC = () => {
             required
           />
         </div>
+
+  {/* Model selection moved to Configuration panel; uses context-selected model */}
 
         <button
           type="submit"

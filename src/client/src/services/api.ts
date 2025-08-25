@@ -30,10 +30,10 @@ class ApiService {
     return this.fetchApi('/auth/logout', { method: 'POST' });
   }
 
-  async generateDemoData(prompt: string, count: number): Promise<DemoDataResponse> {
+  async generateDemoData(prompt: string, count: number, model?: string): Promise<DemoDataResponse> {
     return this.fetchApi('/api/demo-data/generate', {
       method: 'POST',
-      body: JSON.stringify({ prompt, count }),
+      body: JSON.stringify({ prompt, count, model }),
     });
   }
 

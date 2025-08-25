@@ -1,10 +1,11 @@
 import React, { createContext, useContext, useReducer, ReactNode } from 'react';
-import { AuthStatus, DemoDataResponse, Dataset, ExportFormat, LoadingState, AppError } from '../types';
+import { AuthStatus, DemoDataResponse, Dataset, ExportFormat, LoadingState, AppError, LogicalModel } from '../types';
 
 interface AppState {
   auth: AuthStatus;
   currentData: DemoDataResponse | null;
   selectedExportFormat: ExportFormat['id'];
+  selectedModel: LogicalModel; // logical model selection for generation
   datasets: Dataset[];
   selectedDataset: Dataset | null;
   filteredDatasets: Dataset[];
@@ -28,6 +29,7 @@ type AppAction =
   | { type: 'SET_AUTH'; payload: AuthStatus }
   | { type: 'SET_CURRENT_DATA'; payload: DemoDataResponse }
   | { type: 'SET_EXPORT_FORMAT'; payload: ExportFormat['id'] }
+  | { type: 'SET_MODEL'; payload: LogicalModel }
   | { type: 'SET_DATASETS'; payload: Dataset[] }
   | { type: 'SET_SELECTED_DATASET'; payload: Dataset | null }
   | { type: 'SET_SEARCH_TERM'; payload: string }
@@ -41,6 +43,7 @@ const initialState: AppState = {
   auth: { isEnabled: false, isAuthenticated: false },
   currentData: null,
   selectedExportFormat: 'json',
+  selectedModel: 'auto',
   datasets: [],
   selectedDataset: null,
   filteredDatasets: [],
@@ -67,6 +70,8 @@ function appReducer(state: AppState, action: AppAction): AppState {
       return { ...state, currentData: action.payload };
     case 'SET_EXPORT_FORMAT':
       return { ...state, selectedExportFormat: action.payload };
+    case 'SET_MODEL':
+      return { ...state, selectedModel: action.payload };
     case 'SET_DATASETS':
       return { 
         ...state, 

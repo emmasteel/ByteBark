@@ -10,7 +10,7 @@ const cosmosDbService = new CosmosDbService();
 // POST /api/demo-data/generate
 demoDataRouter.post('/generate', async (req: Request, res: Response) => {
   try {
-    const { prompt, count }: { prompt: string; count: number } = req.body;
+  const { prompt, count, model }: { prompt: string; count: number; model?: string } = req.body;
 
     // Validation
     if (!prompt || typeof prompt !== 'string' || prompt.trim().length === 0) {
@@ -28,7 +28,7 @@ demoDataRouter.post('/generate', async (req: Request, res: Response) => {
     }
 
     // Generate demo data
-    const result = await openAIService.generateDemoData({ prompt, count });
+  const result = await openAIService.generateDemoData({ prompt, count, model });
     
     const response: any = {
       success: true,

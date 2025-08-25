@@ -42,3 +42,6 @@ export interface AppError {
   message: string;
   type?: 'general' | 'export' | 'dataset';
 }
+
+// Logical model options exposed in the UI and sent to the server
+export type LogicalModel = 'auto' | 'gpt-4o' | 'gpt-4o-mini' | 'o3-mini' | 'gpt-5';
