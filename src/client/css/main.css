@@ -21,11 +21,11 @@
     --bb-border: #243045;
     --bb-accent: #3aa4ff;
     --bb-text-soft: #eef3ff;
-    /* Brand palette for Nabla (COLRv1) */
-    --bb-nabla-c0: #ffffff;  /* light accent */
-    --bb-nabla-c1: #389cff;  /* brand blue */
-    --bb-nabla-c2: #3000a0;  /* deep indigo */
-    --bb-nabla-c3: #943ada;  /* violet */
+    /* Brand palette for Nabla (COLRv1) - focus on blue/violet, light accents */
+    --bb-nabla-c0: #e6f4ff;  /* very light blue accent */
+    --bb-nabla-c1: #389cff;  /* key blue */
+    --bb-nabla-c2: #ffffff;  /* white accent */
+    --bb-nabla-c3: #943ada;  /* key violet */
     /* New glass + depth design tokens */
     --bb-glass-bg: rgba(24,32,48,0.55); /* base translucent surface */
     --bb-glass-bg-alt: rgba(31,42,58,0.65);
@@ -203,7 +203,8 @@ textarea:focus {
     z-index: 1;
     font-family: 'Nabla', system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
     font-weight: 400;
-    background-image: linear-gradient(110deg,#ffffff 0%,#389cff 20%,#3000a0 90%, #943ada 100%);
+    /* Non-Nabla fallback gradient tuned to primary blue/violet with light accent */
+    background-image: linear-gradient(110deg,#e6f4ff 0%, #389cff 40%, #943ada 100%);
     background-size: 100%;
     background-repeat: repeat;
     -webkit-background-clip: text;
@@ -299,7 +300,7 @@ textarea:focus {
     -webkit-text-fill-color: initial !important;
     color: inherit !important;
     /* Apply custom brand palette to Nabla (progressive enhancement) */
-    font-palette: --bb-nabla;
+    font-palette: --bb-nabla !important;
 }
 
 /* Define brand palette mapping for Nabla color layers (COLRv1) */
@@ -309,23 +310,34 @@ textarea:focus {
     base-palette: 0;
     /* Comprehensive color override - Nabla uses many color indices for its layers.
        We'll map more indices to ensure all color layers get our brand colors. */
+    /* IMPORTANT: Do not use CSS variables in override-colors; they are not supported in this at-rule
+       across current browsers. Use literal colors to ensure it takes effect (per LogRocket guidance). */
+    /* 10-color palette (in rgb), repeated across indices 0–63:
+       0 rgb(230 244 255)
+       1 rgb(0 122 245)
+       2 rgb(56 156 255)
+       3 rgb(148 58 218)
+       4 rgb(230 244 255)
+       5 rgb(230 244 255)
+       6 rgb(56 156 255)
+       7 rgb(148 58 218)
+       8 rgb(230 244 255)
+       9 rgb(255 255 255)
+    */
     override-colors:
-        0 var(--bb-nabla-c0),  1 var(--bb-nabla-c1),  2 var(--bb-nabla-c2),  3 var(--bb-nabla-c3),
-        4 var(--bb-nabla-c0),  5 var(--bb-nabla-c1),  6 var(--bb-nabla-c2),  7 var(--bb-nabla-c3),
-        8 var(--bb-nabla-c0),  9 var(--bb-nabla-c1), 10 var(--bb-nabla-c2), 11 var(--bb-nabla-c3),
-       12 var(--bb-nabla-c0), 13 var(--bb-nabla-c1), 14 var(--bb-nabla-c2), 15 var(--bb-nabla-c3),
-       16 var(--bb-nabla-c0), 17 var(--bb-nabla-c1), 18 var(--bb-nabla-c2), 19 var(--bb-nabla-c3),
-       20 var(--bb-nabla-c0), 21 var(--bb-nabla-c1), 22 var(--bb-nabla-c2), 23 var(--bb-nabla-c3),
-       24 var(--bb-nabla-c0), 25 var(--bb-nabla-c1), 26 var(--bb-nabla-c2), 27 var(--bb-nabla-c3),
-       28 var(--bb-nabla-c0), 29 var(--bb-nabla-c1), 30 var(--bb-nabla-c2), 31 var(--bb-nabla-c3),
-       32 var(--bb-nabla-c0), 33 var(--bb-nabla-c1), 34 var(--bb-nabla-c2), 35 var(--bb-nabla-c3),
-       36 var(--bb-nabla-c0), 37 var(--bb-nabla-c1), 38 var(--bb-nabla-c2), 39 var(--bb-nabla-c3),
-       40 var(--bb-nabla-c0), 41 var(--bb-nabla-c1), 42 var(--bb-nabla-c2), 43 var(--bb-nabla-c3),
-       44 var(--bb-nabla-c0), 45 var(--bb-nabla-c1), 46 var(--bb-nabla-c2), 47 var(--bb-nabla-c3),
-       48 var(--bb-nabla-c0), 49 var(--bb-nabla-c1), 50 var(--bb-nabla-c2), 51 var(--bb-nabla-c3),
-       52 var(--bb-nabla-c0), 53 var(--bb-nabla-c1), 54 var(--bb-nabla-c2), 55 var(--bb-nabla-c3),
-       56 var(--bb-nabla-c0), 57 var(--bb-nabla-c1), 58 var(--bb-nabla-c2), 59 var(--bb-nabla-c3),
-       60 var(--bb-nabla-c0), 61 var(--bb-nabla-c1), 62 var(--bb-nabla-c2), 63 var(--bb-nabla-c3);
+        0 rgb(230 244 255),  1 rgb(0 122 245),  2 rgb(56 156 255),  3 rgb(148 58 218),  4 rgb(230 244 255),
+        5 rgb(230 244 255),  6 rgb(56 156 255),  7 rgb(148 58 218),  8 rgb(230 244 255),  9 rgb(255 255 255),
+       10 rgb(230 244 255), 11 rgb(0 122 245), 12 rgb(56 156 255), 13 rgb(148 58 218), 14 rgb(230 244 255),
+       15 rgb(230 244 255), 16 rgb(56 156 255), 17 rgb(148 58 218), 18 rgb(230 244 255), 19 rgb(255 255 255),
+       20 rgb(230 244 255), 21 rgb(0 122 245), 22 rgb(56 156 255), 23 rgb(148 58 218), 24 rgb(230 244 255),
+       25 rgb(230 244 255), 26 rgb(56 156 255), 27 rgb(148 58 218), 28 rgb(230 244 255), 29 rgb(255 255 255),
+       30 rgb(230 244 255), 31 rgb(0 122 245), 32 rgb(56 156 255), 33 rgb(148 58 218), 34 rgb(230 244 255),
+       35 rgb(230 244 255), 36 rgb(56 156 255), 37 rgb(148 58 218), 38 rgb(230 244 255), 39 rgb(255 255 255),
+       40 rgb(230 244 255), 41 rgb(0 122 245), 42 rgb(56 156 255), 43 rgb(148 58 218), 44 rgb(230 244 255),
+       45 rgb(230 244 255), 46 rgb(56 156 255), 47 rgb(148 58 218), 48 rgb(230 244 255), 49 rgb(255 255 255),
+       50 rgb(230 244 255), 51 rgb(0 122 245), 52 rgb(56 156 255), 53 rgb(148 58 218), 54 rgb(230 244 255),
+       55 rgb(230 244 255), 56 rgb(56 156 255), 57 rgb(148 58 218), 58 rgb(230 244 255), 59 rgb(255 255 255),
+       60 rgb(230 244 255), 61 rgb(0 122 245), 62 rgb(56 156 255), 63 rgb(148 58 218);
 }
 
 /* Alternative palette for different Nabla color arrangements */
