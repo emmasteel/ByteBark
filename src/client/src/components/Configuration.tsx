@@ -23,6 +23,13 @@ const Configuration: React.FC = () => {
   const [connectionTest, setConnectionTest] = useState<{status: 'idle' | 'testing' | 'success' | 'error'; message?: string}>({
     status: 'idle'
   });
+  
+  // Collapsible section states
+  const [expandedSections, setExpandedSections] = useState({
+    modelAI: false,
+    cosmosDB: false,
+    application: false
+  });
 
   // Load server configuration on mount
   useEffect(() => {
@@ -75,10 +82,29 @@ const Configuration: React.FC = () => {
     }
   };
 
+  const toggleSection = (section: keyof typeof expandedSections) => {
+    setExpandedSections(prev => ({
+      ...prev,
+      [section]: !prev[section]
+    }));
+  };
+
   const handleModelChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
     const value = e.target.value as LogicalModel;
     dispatch({ type: 'SET_MODEL', payload: value });
     dispatch({ type: 'SET_CONFIGURATION', payload: { selectedModel: value } });
+  };
+
+  const handleModelChipSelect = (model: LogicalModel) => {
+    dispatch({ type: 'SET_MODEL', payload: model });
+    dispatch({ type: 'SET_CONFIGURATION', payload: { selectedModel: model } });
+  };
+
+  const handleModelChipKeyDown = (e: React.KeyboardEvent, model: LogicalModel) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      handleModelChipSelect(model);
+    }
   };
 
   const handleNumberChange = (field: string) => (value: number) => {
@@ -180,261 +206,298 @@ const Configuration: React.FC = () => {
   return (
     <div className="configuration-panel">
       <h2 className="glow-header">⚙️ Configuration</h2>
-      <p className="description">Fine-tune your Byte Bark experience with powerful settings and monitoring.</p>
+      <p className="description">Fine-tune your Byte Bark experience with advanced settings and monitoring.</p>
 
       {/* Model & AI Settings Section */}
       <div className="config-section">
-        <h3 className="config-section-header">🤖 Model & AI Settings</h3>
+        <h3 className="config-section-header" onClick={() => toggleSection('modelAI')} style={{ cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+          <span style={{ transform: expandedSections.modelAI ? 'rotate(90deg)' : 'rotate(0deg)', transition: 'transform 0.2s ease' }}>▶</span>
+          🤖 Model & AI Settings
+        </h3>
         
-        <div className="config-group">
-          <label htmlFor="model-select">
-            <Tooltip text="Choose the default AI model for data generation">
-              <span>Default Model for Generation</span>
-            </Tooltip>
-            <select id="model-select" value={configuration.selectedModel} onChange={handleModelChange} className="config-select">
-              <option value="auto">Auto (server default)</option>
-              <option value="gpt-4o">gpt-4o</option>
-              <option value="gpt-4o-mini">gpt-4o-mini</option>
-              <option value="o3-mini">o3-mini</option>
-              <option value="gpt-5">gpt-5</option>
-            </select>
-          </label>
-          <div className="config-hint">Maps to Azure deployments via BYTEBARK_MODEL_MAP or per-model envs.</div>
-        </div>
+        {expandedSections.modelAI && (
+          <>
+            <div className="config-group">
+              <label>
+                <Tooltip text="Choose the AI model that best fits your data generation needs">
+                  <span>Default Model for Generation</span>
+                </Tooltip>
+                <div className="chip-group" role="radiogroup" aria-label="AI Model Selection">
+                  {[
+                    { id: 'auto', label: 'Auto' },
+                    { id: 'gpt-4o', label: 'GPT-4o' },
+                    { id: 'gpt-4o-mini', label: 'GPT-4o Mini' },
+                    { id: 'o3-mini', label: 'O3 Mini' },
+                    { id: 'gpt-5', label: 'GPT-5' }
+                  ].map((model) => (
+                    <div
+                      key={model.id}
+                      className="chip"
+                      role="radio"
+                      aria-checked={configuration.selectedModel === model.id}
+                      tabIndex={configuration.selectedModel === model.id ? 0 : -1}
+                      onClick={() => handleModelChipSelect(model.id as LogicalModel)}
+                      onKeyDown={(e) => handleModelChipKeyDown(e, model.id as LogicalModel)}
+                    >
+                      {model.label}
+                    </div>
+                  ))}
+                </div>
+              </label>
+            </div>
 
-        <div className="config-row">
-          <div className="config-group">
-            <label>
-              <Tooltip text="Number of parallel requests to improve performance">
-                <span>Max Concurrency</span>
-              </Tooltip>
-              <NumberSpinner
-                value={configuration.maxConcurrency}
-                onChange={handleNumberChange('maxConcurrency')}
-                min={1}
-                max={10}
-                aria-label="Maximum concurrent requests"
-              />
-            </label>
-          </div>
-          
-          <div className="config-group">
-            <label>
-              <Tooltip text="Maximum items per API call for optimal batching">
-                <span>Items per Call</span>
-              </Tooltip>
-              <NumberSpinner
-                value={configuration.maxItemsPerCall}
-                onChange={handleNumberChange('maxItemsPerCall')}
-                min={10}
-                max={500}
-                step={10}
-                aria-label="Maximum items per call"
-              />
-            </label>
-          </div>
-        </div>
+            <div className="config-row">
+              <div className="config-group">
+                <label>
+                  <Tooltip text="Controls how many requests run simultaneously - higher values speed up generation but use more resources">
+                    <span>Max Concurrency</span>
+                  </Tooltip>
+                  <NumberSpinner
+                    value={configuration.maxConcurrency}
+                    onChange={handleNumberChange('maxConcurrency')}
+                    min={1}
+                    max={5}
+                    aria-label="Maximum concurrent requests"
+                  />
+                </label>
+              </div>
+              
+              <div className="config-group">
+                <label>
+                  <Tooltip text="Number of data items generated per API call - larger batches are more efficient but use more tokens">
+                    <span>Items per Call</span>
+                  </Tooltip>
+                  <NumberSpinner
+                    value={configuration.maxItemsPerCall}
+                    onChange={handleNumberChange('maxItemsPerCall')}
+                    min={10}
+                    max={500}
+                    step={10}
+                    aria-label="Maximum items per call"
+                  />
+                </label>
+              </div>
+            </div>
 
-        <div className="config-row">
-          <div className="config-group">
-            <label>
-              <Tooltip text="Token limit per response to prevent truncation">
-                <span>Max Tokens</span>
-              </Tooltip>
-              <NumberSpinner
-                value={configuration.maxTokensCap}
-                onChange={handleNumberChange('maxTokensCap')}
-                min={1000}
-                max={20000}
-                step={500}
-                aria-label="Maximum tokens per response"
-              />
-            </label>
-          </div>
-          
-          <div className="config-group">
-            <label>
-              <Tooltip text="Estimated tokens per generated item">
-                <span>Tokens per Item</span>
-              </Tooltip>
-              <NumberSpinner
-                value={configuration.tokensPerItem}
-                onChange={handleNumberChange('tokensPerItem')}
-                min={10}
-                max={200}
-                step={5}
-                aria-label="Tokens per item estimate"
-              />
-            </label>
-          </div>
-        </div>
+            <div className="config-row">
+              <div className="config-group">
+                <label>
+                  <Tooltip text="Maximum tokens the AI can use in responses - higher values allow more detailed output but cost more">
+                    <span>Max Tokens</span>
+                  </Tooltip>
+                  <NumberSpinner
+                    value={configuration.maxTokensCap}
+                    onChange={handleNumberChange('maxTokensCap')}
+                    min={1000}
+                    max={20000}
+                    step={500}
+                    aria-label="Maximum tokens per response"
+                  />
+                </label>
+              </div>
+              
+              <div className="config-group">
+                <label>
+                  <Tooltip text="Expected tokens per data item - helps estimate costs and batch sizes">
+                    <span>Tokens per Item</span>
+                  </Tooltip>
+                  <NumberSpinner
+                    value={configuration.tokensPerItem}
+                    onChange={handleNumberChange('tokensPerItem')}
+                    min={10}
+                    max={200}
+                    step={5}
+                    aria-label="Tokens per item estimate"
+                  />
+                </label>
+              </div>
+            </div>
 
-        <div className="config-group">
-          <label>
-            <Tooltip text="Additional tokens for prompt and formatting overhead">
-              <span>Overhead Tokens</span>
-            </Tooltip>
-            <NumberSpinner
-              value={configuration.tokensOverhead}
-              onChange={handleNumberChange('tokensOverhead')}
-              min={50}
-              max={500}
-              step={10}
-              aria-label="Token overhead"
-            />
-          </label>
-        </div>
+            <div className="config-group">
+              <label>
+                <Tooltip text="Extra tokens reserved for instructions and formatting - ensures complete responses">
+                  <span>Overhead Tokens</span>
+                </Tooltip>
+                <NumberSpinner
+                  value={configuration.tokensOverhead}
+                  onChange={handleNumberChange('tokensOverhead')}
+                  min={50}
+                  max={500}
+                  step={10}
+                  aria-label="Token overhead"
+                />
+              </label>
+            </div>
 
-        <div className="config-toggles">
-          <div className="config-group">
-            <label className="toggle-label">
-              <Tooltip text="Use JSON mode for structured responses when available">
-                <span>JSON Mode</span>
-              </Tooltip>
-              <input 
-                type="checkbox" 
-                checked={configuration.jsonMode}
-                onChange={handleCheckboxChange('jsonMode')}
-                className="config-checkbox"
-              />
-            </label>
-          </div>
-          
-          <div className="config-group">
-            <label className="toggle-label">
-              <Tooltip text="Use function calling tools as fallback">
-                <span>Tool Mode</span>
-              </Tooltip>
-              <input 
-                type="checkbox" 
-                checked={configuration.toolMode}
-                onChange={handleCheckboxChange('toolMode')}
-                className="config-checkbox"
-              />
-            </label>
-          </div>
-        </div>
+            <div className="config-toggles">
+              <div className="config-group">
+                <label className="toggle-label">
+                  <Tooltip text="Enables structured JSON output for better data consistency and parsing">
+                    <span>JSON Mode</span>
+                  </Tooltip>
+                  <input 
+                    type="checkbox" 
+                    checked={configuration.jsonMode}
+                    onChange={handleCheckboxChange('jsonMode')}
+                    className="config-checkbox"
+                  />
+                </label>
+              </div>
+              
+              <div className="config-group">
+                <label className="toggle-label">
+                  <Tooltip text="Uses function calling tools when JSON mode fails - provides fallback reliability">
+                    <span>Tool Mode</span>
+                  </Tooltip>
+                  <input 
+                    type="checkbox" 
+                    checked={configuration.toolMode}
+                    onChange={handleCheckboxChange('toolMode')}
+                    className="config-checkbox"
+                  />
+                </label>
+              </div>
+            </div>
+          </>
+        )}
       </div>
 
       {/* Cosmos DB Settings Section */}
       <div className="config-section">
-        <h3 className="config-section-header">🗄️ Cosmos DB Settings</h3>
+        <h3 className="config-section-header" onClick={() => toggleSection('cosmosDB')} style={{ cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+          <span style={{ transform: expandedSections.cosmosDB ? 'rotate(90deg)' : 'rotate(0deg)', transition: 'transform 0.2s ease' }}>▶</span>
+          🗄️ Cosmos DB Settings
+        </h3>
         
-        <div className="config-group">
-          <label>
-            <Tooltip text="Your Azure Cosmos DB endpoint URL">
-              <span>Cosmos DB Endpoint</span>
-            </Tooltip>
-            <input
-              type="text"
-              value={configuration.cosmosEndpoint}
-              onChange={handleTextChange('cosmosEndpoint')}
-              placeholder="https://your-account.documents.azure.com:443/"
-              className="config-input"
-            />
-          </label>
-        </div>
-
-        <div className="config-row">
-          <div className="config-group">
-            <label>
-              <Tooltip text="Database name in your Cosmos DB account">
-                <span>Database ID</span>
-              </Tooltip>
-              <input
-                type="text"
-                value={configuration.cosmosDatabaseId}
-                onChange={handleTextChange('cosmosDatabaseId')}
-                placeholder="bytebark"
-                className="config-input"
-              />
-            </label>
-          </div>
-          
-          <div className="config-group">
-            <label>
-              <Tooltip text="Container name for storing datasets">
-                <span>Container ID</span>
-              </Tooltip>
-              <input
-                type="text"
-                value={configuration.cosmosContainerId}
-                onChange={handleTextChange('cosmosContainerId')}
-                placeholder="datasets"
-                className="config-input"
-              />
-            </label>
-          </div>
-        </div>
-
-        <div className="config-test">
-          <button 
-            type="button"
-            onClick={testCosmosConnection}
-            disabled={connectionTest.status === 'testing' || !configuration.cosmosEndpoint}
-            className={`btn test-btn ${connectionTest.status === 'success' ? 'success' : connectionTest.status === 'error' ? 'error' : ''}`}
-          >
-            {connectionTest.status === 'testing' ? '🔄 Testing...' : '🔍 Test Connection'}
-          </button>
-          {connectionTest.message && (
-            <div className={`test-result ${connectionTest.status}`}>
-              {connectionTest.status === 'success' ? '✅' : '❌'} {connectionTest.message}
+        {expandedSections.cosmosDB && (
+          <>
+            <div className="config-group">
+              <label>
+                <Tooltip text="Your Azure Cosmos DB endpoint URL - where your data will be stored">
+                  <span>Cosmos DB Endpoint</span>
+                </Tooltip>
+                <input
+                  type="text"
+                  value={configuration.cosmosEndpoint}
+                  onChange={handleTextChange('cosmosEndpoint')}
+                  placeholder="https://your-account.documents.azure.com:443/"
+                  className="config-input"
+                />
+              </label>
             </div>
-          )}
-        </div>
+
+            <div className="config-row">
+              <div className="config-group">
+                <label>
+                  <Tooltip text="Database name in your Cosmos DB account - organises your collections">
+                    <span>Database ID</span>
+                  </Tooltip>
+                  <input
+                    type="text"
+                    value={configuration.cosmosDatabaseId}
+                    onChange={handleTextChange('cosmosDatabaseId')}
+                    placeholder="bytebark"
+                    className="config-input"
+                  />
+                </label>
+              </div>
+              
+              <div className="config-group">
+                <label>
+                  <Tooltip text="Container name for storing datasets - like a table in traditional databases">
+                    <span>Container ID</span>
+                  </Tooltip>
+                  <input
+                    type="text"
+                    value={configuration.cosmosContainerId}
+                    onChange={handleTextChange('cosmosContainerId')}
+                    placeholder="datasets"
+                    className="config-input"
+                  />
+                </label>
+              </div>
+            </div>
+
+            <div className="config-test">
+              <button 
+                type="button"
+                onClick={testCosmosConnection}
+                disabled={connectionTest.status === 'testing' || !configuration.cosmosEndpoint}
+                className={`btn test-btn ${connectionTest.status === 'success' ? 'success' : connectionTest.status === 'error' ? 'error' : ''}`}
+              >
+                {connectionTest.status === 'testing' ? '🔄 Testing...' : '🔍 Test Connection'}
+              </button>
+              {connectionTest.message && (
+                <div className={`test-result ${connectionTest.status}`}>
+                  {connectionTest.status === 'success' ? '✅' : '❌'} {connectionTest.message}
+                </div>
+              )}
+            </div>
+          </>
+        )}
       </div>
 
       {/* Application Settings Section */}
       <div className="config-section">
-        <h3 className="config-section-header">⚙️ Application Settings</h3>
+        <h3 className="config-section-header" onClick={() => toggleSection('application')} style={{ cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+          <span style={{ transform: expandedSections.application ? 'rotate(90deg)' : 'rotate(0deg)', transition: 'transform 0.2s ease' }}>▶</span>
+          ⚙️ Application Settings
+        </h3>
         
-        <div className="config-row">
-          <div className="config-group">
-            <label>
-              <Tooltip text="Server port (requires restart)">
-                <span>Server Port</span>
-              </Tooltip>
-              <NumberSpinner
-                value={configuration.port}
-                onChange={handleNumberChange('port')}
-                min={3000}
-                max={9999}
-                aria-label="Server port"
-              />
-            </label>
-          </div>
-          
-          <div className="config-group">
-            <label className="toggle-label">
-              <Tooltip text="Automatically save generated datasets to Cosmos DB">
-                <span>Autosave Datasets</span>
-              </Tooltip>
-              <input 
-                type="checkbox" 
-                checked={configuration.autosaveDatasets}
-                onChange={handleCheckboxChange('autosaveDatasets')}
-                className="config-checkbox"
-              />
-            </label>
-          </div>
-        </div>
+        {expandedSections.application && (
+          <>
+            <div className="config-row">
+              <div className="config-group">
+                <label>
+                  <Tooltip text="Port the server runs on - change requires restart to take effect">
+                    <span>Server Port</span>
+                  </Tooltip>
+                  <NumberSpinner
+                    value={configuration.port}
+                    onChange={handleNumberChange('port')}
+                    min={3000}
+                    max={9999}
+                    aria-label="Server port"
+                  />
+                </label>
+              </div>
+              
+              <div className="config-group">
+                <label className="toggle-label">
+                  <Tooltip text="Automatically saves generated datasets to Cosmos DB when enabled and configured">
+                    <span>Autosave Datasets</span>
+                  </Tooltip>
+                  <input 
+                    type="checkbox" 
+                    checked={configuration.autosaveDatasets}
+                    onChange={handleCheckboxChange('autosaveDatasets')}
+                    className="config-checkbox"
+                  />
+                </label>
+              </div>
+            </div>
 
-        <div className="config-group">
-          <label className="toggle-label">
-            <Tooltip text="Enable Azure AD authentication (requires restart)">
-              <span>Authentication</span>
-            </Tooltip>
-            <input 
-              type="checkbox" 
-              checked={configuration.authenticationEnabled}
-              onChange={handleCheckboxChange('authenticationEnabled')}
-              className="config-checkbox"
-            />
-          </label>
-          <div className="config-hint">
-            {serverConfig?.auth.configured ? '✅ Configured' : '⚠️ Not configured - check environment variables'}
-          </div>
-        </div>
+            <div className="config-group">
+              <label className="toggle-label">
+                <Tooltip text="Enables Azure AD authentication for secure access - requires restart to take effect">
+                  <span>Authentication</span>
+                </Tooltip>
+                <input 
+                  type="checkbox" 
+                  checked={configuration.authenticationEnabled}
+                  onChange={handleCheckboxChange('authenticationEnabled')}
+                  className="config-checkbox"
+                />
+              </label>
+            </div>
+          </>
+        )}
+      </div>
+
+      {/* Restart Requirements Notice */}
+      <div className="restart-notice">
+        <h4>⚠️ Restart Required</h4>
+        <p>Changes to Server Port and Authentication require a server restart to take effect.</p>
       </div>
 
       {/* Fun Server Stats Section */}
@@ -472,6 +535,14 @@ const Configuration: React.FC = () => {
               <div className="stat-content">
                 <div className="stat-label">Storage</div>
                 <div className="stat-value">{serverConfig?.cosmos.isConfigured ? 'Cosmos DB' : 'Memory Only'}</div>
+              </div>
+            </div>
+
+            <div className="stat-item">
+              <span className="stat-icon">{serverConfig?.auth.configured ? '🔐' : '🔓'}</span>
+              <div className="stat-content">
+                <div className="stat-label">Authentication</div>
+                <div className="stat-value">{serverConfig?.auth.configured ? 'Configured' : 'Not Configured'}</div>
               </div>
             </div>
           </div>
