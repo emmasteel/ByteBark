@@ -455,4 +455,41 @@ If your objects contain an 'id' field, start from ${startIndex} and increment by
   isConfiguredProperly(): boolean {
     return this.isConfigured;
   }
+
+  // Configuration getters for the config API
+  isConfiguredService(): boolean {
+    return this.isConfigured;
+  }
+
+  hasModelMap(): boolean {
+    return Object.keys(this.modelMap).length > 0;
+  }
+
+  getMaxConcurrency(): number {
+    return this.MAX_CONCURRENCY;
+  }
+
+  getMaxItemsPerCall(): number {
+    return this.MAX_ITEMS_PER_CALL;
+  }
+
+  getMaxTokensCap(): number {
+    return this.MAX_TOKENS_CAP;
+  }
+
+  getTokensPerItem(): number {
+    return this.TOKENS_PER_ITEM_ESTIMATE;
+  }
+
+  getTokensOverhead(): number {
+    return this.TOKENS_OVERHEAD;
+  }
+
+  getJsonMode(): boolean {
+    return this.USE_JSON_MODE;
+  }
+
+  getToolMode(): boolean {
+    return this.USE_FUNCTION_TOOLS;
+  }
 }

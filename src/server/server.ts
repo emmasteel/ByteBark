@@ -5,6 +5,7 @@ import path from 'path';
 import session from 'express-session';
 import { demoDataRouter } from './routes/demoData';
 import { authRouter } from './routes/auth';
+import { configRouter } from './routes/config';
 import { requireAuth, addAuthContext, AuthenticatedRequest } from './middleware/auth';
 import { authConfig, isAuthConfigured } from './config/auth';
 import './types/session'; // Import session type extensions
@@ -38,11 +39,25 @@ app.use('/auth', authRouter);
 app.use('/api/demo-data', requireAuth);
 app.use('/api/demo-data', demoDataRouter);
 
+// Configuration routes (protected by authentication)
+app.use('/api/config', requireAuth);
+app.use('/api/config', configRouter);
+
 // Health check endpoint (unprotected)
 app.get('/api/health', (req, res) => {
+  const startTime = process.hrtime.bigint();
+  const uptime = process.uptime();
+  const memUsage = process.memoryUsage();
+  
   res.json({ 
     status: 'OK', 
     timestamp: new Date().toISOString(),
+    uptime: Math.floor(uptime),
+    memory: {
+      used: memUsage.heapUsed,
+      total: memUsage.heapTotal
+    },
+    nodeVersion: process.version,
     authentication: {
       enabled: authConfig.isEnabled,
       configured: isAuthConfigured()

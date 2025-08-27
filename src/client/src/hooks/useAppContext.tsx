@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useReducer, ReactNode } from 'react';
-import { AuthStatus, DemoDataResponse, Dataset, ExportFormat, LoadingState, AppError, LogicalModel } from '../types';
+import { AuthStatus, DemoDataResponse, Dataset, ExportFormat, LoadingState, AppError, LogicalModel, ConfigurationState } from '../types';
 
 interface AppState {
   auth: AuthStatus;
@@ -17,12 +17,16 @@ interface AppState {
     generate: LoadingState;
     datasets: LoadingState;
     export: LoadingState;
+    config: LoadingState;
   };
   errors: {
     general: AppError | null;
     export: AppError | null;
     dataset: AppError | null;
+    config: AppError | null;
   };
+  // Configuration state
+  configuration: ConfigurationState;
 }
 
 type AppAction =
@@ -37,7 +41,10 @@ type AppAction =
   | { type: 'SET_VIEW'; payload: AppState['currentView'] }
   | { type: 'SET_LOADING'; payload: { type: keyof AppState['loadingStates']; state: LoadingState } }
   | { type: 'SET_ERROR'; payload: { type: keyof AppState['errors']; error: AppError | null } }
-  | { type: 'CLEAR_ERRORS' };
+  | { type: 'CLEAR_ERRORS' }
+  | { type: 'SET_CONFIGURATION'; payload: Partial<ConfigurationState> }
+  | { type: 'RESET_CONFIGURATION'; payload: ConfigurationState }
+  | { type: 'MARK_CONFIG_SAVED' };
 
 const initialState: AppState = {
   auth: { isEnabled: false, isAuthenticated: false },
@@ -54,11 +61,31 @@ const initialState: AppState = {
     generate: 'idle',
     datasets: 'idle',
     export: 'idle',
+    config: 'idle',
   },
   errors: {
     general: null,
     export: null,
     dataset: null,
+    config: null,
+  },
+  configuration: {
+    selectedModel: 'auto',
+    maxConcurrency: 3,
+    maxItemsPerCall: 100,
+    maxTokensCap: 6000,
+    tokensPerItem: 60,
+    tokensOverhead: 120,
+    jsonMode: true,
+    toolMode: true,
+    cosmosEndpoint: '',
+    cosmosDatabaseId: 'bytebark',
+    cosmosContainerId: 'datasets',
+    autosaveDatasets: false,
+    port: 3001,
+    authenticationEnabled: false,
+    hasUnsavedChanges: false,
+    isSaving: false,
   },
 };
 
@@ -124,6 +151,30 @@ function appReducer(state: AppState, action: AppAction): AppState {
           general: null,
           export: null,
           dataset: null,
+          config: null,
+        },
+      };
+    case 'SET_CONFIGURATION':
+      return {
+        ...state,
+        configuration: {
+          ...state.configuration,
+          ...action.payload,
+          hasUnsavedChanges: true,
+        },
+      };
+    case 'RESET_CONFIGURATION':
+      return {
+        ...state,
+        configuration: action.payload,
+      };
+    case 'MARK_CONFIG_SAVED':
+      return {
+        ...state,
+        configuration: {
+          ...state.configuration,
+          hasUnsavedChanges: false,
+          isSaving: false,
         },
       };
     default:
