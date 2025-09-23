@@ -1,6 +1,6 @@
 # Contributing to Byte Bark
 
-We welcome contributions! This project is also a demonstration of GitHub Copilot-powered development workflows.
+We welcome contributions!
 
 ## Getting Started
 
@@ -21,28 +21,4 @@ We welcome contributions! This project is also a demonstration of GitHub Copilot
 - Update documentation as needed
 - Use Australian English in documentation
 
-## Development Environment
-
-### Prerequisites
-- Node.js (v18 or later)
-- Azure subscription
-- Git
-
-### Installation
-```bash
-# Clone the repository
-git clone https://github.com/emmasteel/ByteBark.git
-cd ByteBark
-
-# Install dependencies
-npm install
-
-# Set up environment variables
-cp .env.example .env
-# Edit .env with your Azure configuration
-
-# Start development server
-npm run dev
-```
-
-For detailed development information, see [DEVELOPMENT.md](DEVELOPMENT.md).
+For detailed development information, see [ARCHITECTURE.md](ARCHITECTURE.md).

@@ -171,7 +171,7 @@ infrastructure/
 ### Documentation Organization
 - **Keep sub-documentation in the docs/ directory** - All detailed documentation should be organized in the docs/ directory rather than scattered at the root level
 - **Minimize the root README.md** - The main README should be concise with clear navigation/index linking to detailed documentation in docs/
-- **Consistent file naming** - Use clear, descriptive names for documentation files (e.g., DEPLOY.md, SETUP.md, DEVELOPMENT.md)
+- **Consistent file naming** - Use clear, descriptive names for documentation files (e.g., DEPLOY.md, SETUP.md, ARCHITECTURE.md)
 - **Structured navigation** - Provide clear categorization and linking between related documentation
 - **Deployment documentation** - Ensure deployment docs are concise and obvious for both local and cloud deployment options
 

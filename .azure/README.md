@@ -189,4 +189,4 @@ The traditional scripts (`deploy-bytebark.sh`) remain available for compatibilit
 - [Azure Developer CLI Documentation](https://docs.microsoft.com/en-us/azure/developer/azure-developer-cli/)
 - [Azure Bicep Templates](https://docs.microsoft.com/en-us/azure/azure-resource-manager/bicep/)
 - [ByteBark Deployment Guide](../docs/DEPLOY.md)
-- [ByteBark Development Guide](../docs/DEVELOPMENT.md)
+- [ByteBark Architecture Guide](../docs/ARCHITECTURE.md)

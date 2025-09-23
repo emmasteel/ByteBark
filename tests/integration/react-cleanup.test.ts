@@ -91,20 +91,13 @@ describe('React Cleanup Validation', () => {
   });
 
   describe('Documentation Validation', () => {
-    test('should have React architecture documentation', () => {
-      const reactArchPath = path.join(projectRoot, 'docs/REACT_ARCHITECTURE.md');
-      expect(fs.existsSync(reactArchPath)).toBe(true);
+    test('should have architecture documentation', () => {
+      const archPath = path.join(projectRoot, 'docs/ARCHITECTURE.md');
+      expect(fs.existsSync(archPath)).toBe(true);
       
-      const content = fs.readFileSync(reactArchPath, 'utf8');
-      expect(content).toContain('React.js application');
+      const content = fs.readFileSync(archPath, 'utf8');
+      expect(content).toContain('React/Node.js application');
       expect(content).toContain('src/client/src/');
-    });
-
-    test('should have development documentation', () => {
-      const devDocsPath = path.join(projectRoot, 'docs/DEVELOPMENT.md');
-      expect(fs.existsSync(devDocsPath)).toBe(true);
-      
-      const content = fs.readFileSync(devDocsPath, 'utf8');
       expect(content).toContain('npm run dev');
       expect(content).toContain('npm run build');
     });

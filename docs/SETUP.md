@@ -92,5 +92,5 @@ NODE_ENV=development
 ## 📚 What's Next?
 
 - **[🚀 Deploy to Azure](DEPLOY.md)** - Production deployment
-- **[🛠️ Development Guide](DEVELOPMENT.md)** - Detailed project info
+- **[🏗️ Architecture Guide](ARCHITECTURE.md)** - Detailed project info
 - **[🤝 Contributing](CONTRIBUTING.md)** - Join the development

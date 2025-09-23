@@ -32,8 +32,6 @@ cd ByteBark
 ./infrastructure/scripts/azd-deploy.sh --deploy-only    # Code updates only
 ```
 
-**Performance**: Code updates now deploy in 1-2 minutes instead of 10-15 minutes!
-
 ### Traditional Deploy to Azure  
 ```bash
 # Original deployment method (still supported)
@@ -50,13 +48,14 @@ npm run dev
 ```
 
 The application works in demo mode without Azure services configured.
+To enable AI-powered data generation, add your Azure OpenAI details to the `.env` file before running `npm run dev`.
 
 ## 📚 Documentation
 
 ### Essential Guides
 - **[🚀 Deployment Guide](docs/DEPLOY.md)** - Azure deployment and cloud setup
 - **[💻 Local Setup Guide](docs/SETUP.md)** - Development environment and local installation
-- **[🛠️ Development Guide](docs/DEVELOPMENT.md)** - Project structure, scripts, and development principles
+- **[🏗️ Architecture Guide](docs/ARCHITECTURE.md)** - Project structure, scripts, and development principles
 
 ### Additional Resources  
 - **[🏗️ Technology Stack](docs/TECHNOLOGY_STACK.md)** - Architecture and technology choices
