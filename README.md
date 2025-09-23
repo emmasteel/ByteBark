@@ -41,8 +41,9 @@ cp .env.example .env
 npm run dev
 ```
 
-The application works in demo mode without Azure services configured.
-To enable AI-powered data generation, add your Azure OpenAI details to the `.env` file before running `npm run dev`.
+> [!TIP]
+> The application works in demo mode without Azure services configured. 
+> To enable AI-powered data generation, add your Azure OpenAI details to the `.env` file before running `npm run dev`.
 
 ## 📚 Documentation
 
