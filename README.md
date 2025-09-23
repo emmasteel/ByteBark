@@ -16,7 +16,7 @@ Byte Bark enables users to:
 
 **Target Audience**: Solution Engineers, Pre-Sales Professionals, Developers, and Data Engineers
 
-[![Byte Bark Screenshot](docs/images/bytebark-screenshot.png)](https://github.com/emmasteel/ByteBark)
+[![Byte Bark Screenshot](docs/Screenshot-home.png)](https://github.com/emmasteel/ByteBark)
 
 ## 🚀 Getting Started
 
