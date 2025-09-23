@@ -32,12 +32,6 @@ cd ByteBark
 ./infrastructure/scripts/azd-deploy.sh --deploy-only    # Code updates only
 ```
 
-### Traditional Deploy to Azure  
-```bash
-# Original deployment method (still supported)
-./infrastructure/scripts/deploy-bytebark.sh
-```
-
 ### Local Development
 ```bash
 git clone https://github.com/emmasteel/ByteBark.git
