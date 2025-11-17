@@ -46,7 +46,7 @@
     --bb-panel-header-border: rgba(255,255,255,0.06);
     --bb-panel-header-padding: 0.85rem 1.1rem 0.75rem;
     --bb-panel-header-radius: 12px;
-    --bb-panel-header-font-size: 1.9rem;
+    --bb-panel-header-font-size: 1.9625rem;
     --bb-panel-header-font-weight: 600;
 }
 
@@ -180,7 +180,7 @@ textarea:focus {
 /* Footer */
 .footer {
     opacity: .8;
-    font-size: .75rem;
+    font-size: .8125rem;
     letter-spacing: .5px;
 }
 
@@ -281,14 +281,14 @@ textarea:focus {
 .site-title .brand-words { display: inline; }
 .site-title .word { display: inline; white-space: nowrap; }
 .site-title .word-first { font-size: 1em; }
-.site-title .word-next3 { font-size: .78em; letter-spacing: .08em; }
-.site-title .word-rest { font-size: .72em; letter-spacing: .02em; }
+.site-title .word-next3 { font-size: .8425em; letter-spacing: .08em; }
+.site-title .word-rest { font-size: .7825em; letter-spacing: .02em; }
 .site-title .word-space { white-space: pre; }
 
 /* Scale in hero variant proportionally */
 .hero-site-title .word-first { font-size: 1em; }
-.hero-site-title .word-next3 { font-size: .8em; }
-.hero-site-title .word-rest { font-size: .74em; }
+.hero-site-title .word-next3 { font-size: .8625em; }
+.hero-site-title .word-rest { font-size: .8025em; }
 /* Nabla variant: disable gradient clip so color font shows properly */
 .site-title.brand-nabla,
 .hero-site-title.brand-nabla {
@@ -395,11 +395,11 @@ textarea:focus {
 .app.main-shell .header { opacity:1; transform: translateY(0); transition: opacity .55s ease, transform .55s ease; position:relative; }
 .hero-center { max-width: 960px; }
 .hero-logo-wrapper { text-align:center; }
-.hero-site-title { font-size: clamp(3.2rem, 9vw, 6.2rem); margin:0 0 1.2rem; font-weight:400; }
+.hero-site-title { font-size: clamp(3.2625rem, 9vw, 6.2625rem); margin:0 0 1.2rem; font-weight:400; }
 /* Tighten glow: reuse site-title::before but override sizing when in hero */
 .hero-site-title.site-title::before { width: clamp(420px, 75vw, 1000px); height: clamp(50px,5.5vw,70px); filter: blur(18px); opacity:.85; }
 /* Removed hero float animation per UX request */
-.hero-tagline { font-size: 1.15rem; letter-spacing: .5px; opacity: .85; margin: 0 0 2.2rem; }
+.hero-tagline { font-size: 1.2125rem; letter-spacing: .5px; opacity: .85; margin: 0 0 2.2rem; }
 .hero-actions { display: flex; gap: 1.2rem; justify-content: center; flex-wrap: wrap; }
 /* New pill hero buttons built on .btn base (keep separate class to avoid sidebar coupling) */
 .hero-action.btn { 
@@ -408,12 +408,12 @@ textarea:focus {
     padding: 1.05rem 1.6rem 1rem;
     flex-direction: row; /* icon + label inline */
     gap: .75rem;
-    font-size: 1.05rem;
+    font-size: 1.1125rem;
     font-weight: 600;
     letter-spacing: .4px;
 }
-.hero-action.btn .icon { font-size: 1.55rem; line-height:1; }
-.hero-action.btn .label { font-size:.92rem; text-transform:uppercase; letter-spacing:.55px; }
+.hero-action.btn .icon { font-size: 1.6125rem; line-height:1; }
+.hero-action.btn .label { font-size:.9825rem; text-transform:uppercase; letter-spacing:.55px; }
 /* Slightly stronger hover pop for hero CTAs */
 .hero-action.btn:hover:not(:disabled) { transform: translateY(-5px) scale(1.03); }
 .hero-action.btn:active:not(:disabled) { transform: translateY(-2px) scale(.995); }
@@ -488,17 +488,17 @@ textarea:focus {
 
 /* Sidebar */
 .sidebar-nav { width:56px; display:flex; flex-direction:column; align-items:center; background:transparent; border:none; border-radius:0; padding:0; gap:1rem; box-shadow:none; backdrop-filter:none; position:relative; }
-.sidebar-logo { font-size:2rem; line-height:1; cursor:pointer; transition: transform .35s; width:56px; height:56px; display:flex; align-items:center; justify-content:center; position:relative; }
+.sidebar-logo { font-size:2.0625rem; line-height:1; cursor:pointer; transition: transform .35s; width:56px; height:56px; display:flex; align-items:center; justify-content:center; position:relative; }
 .sidebar-logo:hover { transform: rotate(-8deg) scale(1.05); }
-.sidebar-logo .label { position:absolute; top:0; left:56px; height:56px; display:flex; align-items:center; opacity:0; padding:0 18px 0 10px; background:transparent; border-radius:18px; font-size:.72rem; text-transform:uppercase; letter-spacing:.6px; transform: translateX(-6px); pointer-events:none; transition: opacity .28s ease .28s, transform .45s cubic-bezier(.6,.15,.15,1); color: var(--bb-text-soft); z-index:10; }
+.sidebar-logo .label { position:absolute; top:0; left:56px; height:56px; display:flex; align-items:center; opacity:0; padding:0 18px 0 10px; background:transparent; border-radius:18px; font-size:.7825rem; text-transform:uppercase; letter-spacing:.6px; transform: translateX(-6px); pointer-events:none; transition: opacity .28s ease .28s, transform .45s cubic-bezier(.6,.15,.15,1); color: var(--bb-text-soft); z-index:10; }
 .sidebar-logo:hover .label { opacity:1; transform: translateX(0); }
 .sidebar-nav ul { list-style:none; padding:0; margin:0; display:flex; flex-direction:column; gap:.85rem; width:auto; }
-.sidebar-btn { background:transparent; border:none; color: var(--bb-text-soft); border-radius:16px; padding:0; width:56px; height:56px; display:flex; align-items:center; justify-content:center; font-size:.75rem; letter-spacing:.5px; font-weight:600; cursor:pointer; position:relative; overflow:visible; }
-.sidebar-btn .icon { font-size:1.9rem; width:56px; height:56px; display:flex; align-items:center; justify-content:center; flex-shrink:0; z-index:2; background:transparent !important; transition: transform .35s ease; }
+.sidebar-btn { background:transparent; border:none; color: var(--bb-text-soft); border-radius:16px; padding:0; width:56px; height:56px; display:flex; align-items:center; justify-content:center; font-size:.8125rem; letter-spacing:.5px; font-weight:600; cursor:pointer; position:relative; overflow:visible; }
+.sidebar-btn .icon { font-size:1.9625rem; width:56px; height:56px; display:flex; align-items:center; justify-content:center; flex-shrink:0; z-index:2; background:transparent !important; transition: transform .35s ease; }
 /* Remove floating panel - no background box behind icons */
 /* Sidebar label fly-out: start further left & slightly scaled down, then slide + fade in */
 /* Base (rest) state: positioned left & slightly scaled, ready to fly out */
-.sidebar-btn .label { position:absolute; top:0; left:56px; height:56px; display:flex; align-items:center; opacity:0; padding:0 18px 0 10px; background:transparent; border-radius:18px; font-size:.72rem; text-transform:uppercase; letter-spacing:.6px; transform: translateX(-26px) scale(.9); pointer-events:none; color: var(--bb-text-soft); z-index:10;
+.sidebar-btn .label { position:absolute; top:0; left:56px; height:56px; display:flex; align-items:center; opacity:0; padding:0 18px 0 10px; background:transparent; border-radius:18px; font-size:.7825rem; text-transform:uppercase; letter-spacing:.6px; transform: translateX(-26px) scale(.9); pointer-events:none; color: var(--bb-text-soft); z-index:10;
     /* Out (return) transition tuning (when hover ends) */
     transition: opacity .22s ease-in, transform .42s cubic-bezier(.6,.05,.4,1);
     will-change: transform, opacity;
@@ -569,7 +569,7 @@ textarea:focus {
 }
 
 .config-section-header {
-  font-size: 1.1rem;
+  font-size: 1.1625rem;
   font-weight: 600;
   color: #f0f6fc;
   margin-bottom: 1.25rem;
@@ -592,14 +592,14 @@ textarea:focus {
 .restart-notice h4 {
   margin: 0 0 0.5rem 0;
   color: #ffc107;
-  font-size: 0.9rem;
+  font-size: 0.9625rem;
   font-weight: 600;
 }
 
 .restart-notice p {
   margin: 0;
   color: #e6edf3;
-  font-size: 0.85rem;
+  font-size: 0.9125rem;
   opacity: 0.9;
 }
 
@@ -620,7 +620,7 @@ textarea:focus {
   justify-content:space-between; 
   align-items:center; 
   gap:1rem; 
-  font-size:.9rem; 
+  font-size:.9625rem; 
   background: linear-gradient(145deg, rgba(26,37,50,0.8) 0%, rgba(26,37,50,0.4) 100%);
   padding:.8rem 1rem; 
   border:1px solid rgba(38,53,73,0.6); 
@@ -639,7 +639,7 @@ textarea:focus {
   font-weight: 500;
   text-transform: uppercase;
   letter-spacing: 0.5px;
-  font-size: 0.85rem;
+  font-size: 0.9125rem;
 }
 
 /* Form Controls */
@@ -649,7 +649,7 @@ textarea:focus {
   border-radius: 999px;
   padding: 8px 16px;
   color: #f0f6fc;
-  font-size: 0.9rem;
+  font-size: 0.9625rem;
   transition: all 0.2s ease;
   min-width: 140px;
 }
@@ -693,7 +693,7 @@ textarea:focus {
   left: 50%;
   transform: translate(-50%, -50%);
   color: white;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: bold;
 }
 
@@ -715,7 +715,7 @@ textarea:focus {
 
 /* Hints and descriptions */
 .config-hint { 
-  font-size:.75rem; 
+  font-size:.8125rem; 
   opacity:.7; 
   letter-spacing:.5px; 
   margin-top: 0.5rem;
@@ -733,7 +733,7 @@ textarea:focus {
 
 .test-btn {
   padding: 8px 16px !important;
-  font-size: 0.85rem !important;
+  font-size: 0.9125rem !important;
   border-radius: 999px !important;
 }
 
@@ -746,7 +746,7 @@ textarea:focus {
 }
 
 .test-result {
-  font-size: 0.8rem;
+  font-size: 0.8625rem;
   padding: 4px 8px;
   border-radius: 12px;
   font-weight: 500;
@@ -791,7 +791,7 @@ textarea:focus {
 }
 
 .stat-icon {
-  font-size: 1.5rem;
+  font-size: 1.5625rem;
   flex-shrink: 0;
 }
 
@@ -800,7 +800,7 @@ textarea:focus {
 }
 
 .stat-label {
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   color: #7d8590;
   text-transform: uppercase;
   letter-spacing: 0.5px;
@@ -808,7 +808,7 @@ textarea:focus {
 }
 
 .stat-value {
-  font-size: 0.9rem;
+  font-size: 0.9625rem;
   color: #f0f6fc;
   font-weight: 600;
 }
@@ -843,7 +843,7 @@ textarea:focus {
 }
 
 .bark-icon {
-  font-size: 2rem;
+  font-size: 2.0625rem;
   z-index: 1;
   position: relative;
 }
@@ -855,7 +855,7 @@ textarea:focus {
 }
 
 .bark-label {
-  font-size: 0.8rem;
+  font-size: 0.8625rem;
   color: #ffc107;
   text-transform: uppercase;
   letter-spacing: 0.5px;
@@ -863,7 +863,7 @@ textarea:focus {
 }
 
 .bark-value {
-  font-size: 1.1rem;
+  font-size: 1.1625rem;
   color: #f0f6fc;
   font-weight: 700;
   margin-top: 0.25rem;
@@ -900,7 +900,7 @@ textarea:focus {
   border-radius: 8px;
   padding: 0.75rem 1rem;
   color: #ffc107;
-  font-size: 0.85rem;
+  font-size: 0.9125rem;
   font-weight: 500;
   text-align: center;
   animation: pulse-warning 2s ease-in-out infinite;
@@ -926,7 +926,7 @@ textarea:focus {
   color: white;
   padding: 0.5rem 0.75rem;
   border-radius: 6px;
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   white-space: nowrap;
   opacity: 0;
   pointer-events: none;
@@ -1009,15 +1009,15 @@ textarea:focus {
     .app-body { flex-direction: column; }
     .sidebar-nav { flex-direction: row; width:auto; border-radius: 18px; padding:.8rem 1rem; }
     .sidebar-nav ul { flex-direction: row; justify-content:center; }
-    .sidebar-btn { flex-direction: row; font-size:.75rem; padding:.55rem .9rem; border-radius:14px; }
-    .sidebar-btn .icon { font-size:1.2rem; background:transparent !important; }
+    .sidebar-btn { flex-direction: row; font-size:.8125rem; padding:.55rem .9rem; border-radius:14px; }
+    .sidebar-btn .icon { font-size:1.2625rem; background:transparent !important; }
     .sidebar-logo { display:none; }
 }
 
 @media (max-width: 600px) {
     .hero-actions { gap: .9rem; }
     .hero-action.btn { padding: .9rem 1.3rem .85rem; }
-    .hero-action.btn .icon { font-size:1.45rem; }
+    .hero-action.btn .icon { font-size:1.5125rem; }
 }
 
 /* ==================================================================== */
