@@ -44,7 +44,7 @@
   background: transparent;
   border: none;
   padding: 12px 16px;
-  font-size: 1rem;
+  font-size: 1.0625rem;
   font-family: inherit;
   color: var(--spinner-text);
   text-align: center;
@@ -109,7 +109,7 @@
 
 /* Button icons */
 .number-spinner-icon {
-  font-size: 1.2rem;
+  font-size: 1.2625rem;
   font-weight: 600;
   color: var(--spinner-text);
   line-height: 1;
@@ -169,11 +169,11 @@
   
   .number-spinner-input {
     padding: 10px 12px;
-    font-size: 0.95rem;
+    font-size: 1.0125rem;
   }
   
   .number-spinner-icon {
-    font-size: 1.1rem;
+    font-size: 1.1625rem;
   }
 }
 

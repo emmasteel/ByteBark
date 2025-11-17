@@ -18,7 +18,7 @@
   align-items: center;
   justify-content: center;
   padding: 10px 18px;
-  font-size: .78rem;
+  font-size: .8425rem;
   font-weight: 600;
   letter-spacing: .6px; /* align with sidebar label */
   text-transform: uppercase; /* align with sidebar label */
@@ -52,7 +52,7 @@
 .chip[aria-disabled="true"] { opacity:.45; cursor: not-allowed; }
 
 /* Size modifier (optional future) */
-.chip.chip-lg { padding: 12px 22px; font-size:.9rem; }
+.chip.chip-lg { padding: 12px 22px; font-size:.9625rem; }
 
 @media (prefers-reduced-motion: reduce) {
   .chip:hover, .chip:active { transform:none; }

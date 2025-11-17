@@ -8,14 +8,14 @@
 }
 
 .header h1 { /* keep sizing here; gradient moved to .site-title for reuse */
-    font-size: 5rem;
+    font-size: 5.0625rem;
     font-weight: 700;
     margin-bottom: 10px;
     display: inline-block;
 }
 
 .header p {
-    font-size: 1.3rem;
+    font-size: 1.3625rem;
     font-weight: 400;
     opacity: 0.8;
     color: #7d8590;
@@ -32,7 +32,7 @@
     text-align: center;
     padding: 30px 20px;
     color: #7d8590;
-    font-size: 0.9rem;
+    font-size: 0.9625rem;
     border-top: none;              /* remove line above footer */
 }
 

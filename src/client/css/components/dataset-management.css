@@ -8,7 +8,7 @@
 
 .dataset-management-section h2 {
     color: #f0f6fc;
-    font-size: 2rem;
+    font-size: 2.0625rem;
     margin: 0;
     text-align: left;
     font-weight: 600;
@@ -33,7 +33,7 @@
         linear-gradient(90deg,#389cff 0%, #3000a0 100%);      /* border gradient */
     background-origin: padding-box, border-box;
     background-clip: padding-box, border-box;
-    font-size: 1.1rem;
+    font-size: 1.1625rem;
     font-weight: 600;
     cursor: pointer;
     transition: transform 0.15s ease, filter 0.15s ease;
@@ -77,7 +77,7 @@
     border: 1px solid #30363d;
     border-radius: 6px;
     color: #e6edf3;
-    font-size: 0.9rem;
+    font-size: 0.9625rem;
 }
 
 .dataset-search input:focus {
@@ -87,7 +87,7 @@
 
 .dataset-count {
     color: #7d8590;
-    font-size: 0.85rem;
+    font-size: 0.9125rem;
     white-space: nowrap;
 }
 
@@ -130,7 +130,7 @@
 .dataset-item-title {
     font-weight: 600;
     color: #e6edf3;
-    font-size: 0.95rem;
+    font-size: 1.0125rem;
     flex: 1;
 }
 
@@ -140,7 +140,7 @@
 
 .dataset-item-date {
     color: #7d8590;
-    font-size: 0.8rem;
+    font-size: 0.8625rem;
     white-space: nowrap;
     margin-left: 10px;
 }
@@ -158,7 +158,7 @@
 
 .dataset-item-count {
     color: #7d8590;
-    font-size: 0.8rem;
+    font-size: 0.8625rem;
 }
 
 .dataset-item.selected .dataset-item-count {
@@ -167,7 +167,7 @@
 
 .dataset-item-model {
     color: #58a6ff;
-    font-size: 0.75rem;
+    font-size: 0.8125rem;
     background: #161b22;
     padding: 2px 6px;
     border-radius: 3px;
@@ -188,7 +188,7 @@
 
 .dataset-pagination-info {
     color: #7d8590;
-    font-size: 0.85rem;
+    font-size: 0.9125rem;
 }
 
 .dataset-pagination-buttons {
@@ -203,7 +203,7 @@
     padding: 6px 12px;
     border-radius: 6px;
     cursor: pointer;
-    font-size: 0.85rem;
+    font-size: 0.9125rem;
 }
 
 .dataset-pagination-button:hover:not(:disabled) {
@@ -232,13 +232,13 @@
 
 .dataset-error-message h4 {
     margin: 0 0 8px 0;
-    font-size: 1rem;
+    font-size: 1.0625rem;
     color: #d63031;
 }
 
 .dataset-error-message p {
     margin: 0;
-    font-size: 0.9rem;
+    font-size: 0.9625rem;
 }
 
 .section-divider {
@@ -262,7 +262,7 @@
     color: #7d8590;
     padding: 0 20px;
     font-weight: 500;
-    font-size: 0.9rem;
+    font-size: 0.9625rem;
 }
 
 /* Loading states */
@@ -319,7 +319,7 @@
 }
 
 .dataset-list.empty .empty-icon {
-    font-size: 2rem;
+    font-size: 2.0625rem;
     margin-bottom: 10px;
 }
 
